@@ -9,6 +9,8 @@ const { t, tOr } = require('../utils/i18n');
 const { itemLabel } = require('../utils/itemText');
 const { withMedia } = require('../utils/media');
 const events = require('./events');
+const { KINDS: BOOST } = require('../data/boosts');
+const { chargesOf } = require('./boosts');
 const { EVENTS } = require('../data/events');
 const { RARITIES, RARITY_INFO, ITEMS, ZONES, SLOTS, MAX_SURVIVAL, MAX_COINKS_PER_EXPEDITION, BOSS, CANCEL, rollItemId, gearBonus, perksOf, survivalOf, effectiveRevive } = require('../data/gameData');
 
@@ -34,23 +36,28 @@ function rollRarity(luck) {
  * Sortea el resultado.
  * Coinks = rareza × multiplicador de la zona × (1 + bonus del equipo + bonus del evento), con los bonus SUMADOS (no en cadena),
  * recortado al techo MAX_COINKS_PER_EXPEDITION. (La suerte de la zona solo cambia las probabilidades de rareza, no multiplica nada.)
+ * Boosts con cargas (v7.17): `boosts.double` = x2 Coinks (extra máx. BOOST.double.maxExtra) · `boosts.luck` = más suerte de rareza y más drops de equipo.
  * Si fracasa en una zona alta, el jefe puede emboscarlo (`ambush`): el robo se aplica a la cartera al resolver (ver resolveExpedition).
  */
-function rollOutcome(zone, survivalChance, { perks, event }) {
+function rollOutcome(zone, survivalChance, { perks, event, boosts = {} }) {
   let survived = Math.random() < survivalChance;
   let revived = false;
   const revive = effectiveRevive(zone, survivalChance, perks.revive); // el techo de la zona incluye el perk de revivir
   if (!survived && revive > 0 && Math.random() < revive) { survived = true; revived = true; } // perk "revive"
   if (!survived) return { survived: false, revived: false, coinks: 0, rarity: null, itemId: null, eventItemId: null, ambush: !!zone.boss && Math.random() < BOSS.chance };
 
-  const rarity = rollRarity(zone.luck);
+  const rarity = rollRarity(zone.luck * (boosts.luck ? BOOST.luck.rarityMult : 1));
   const [min, max] = RARITY_INFO[rarity].coinks;
   const bonus = perks.loot + (event?.coinBonus || 0); // ADITIVO: +12% de equipo y +25% de evento = +37%, no x1.12 x1.25
   const coins = randInt(min, max) * zone.rewardMult * (1 + bonus) * (revived ? 0.5 : 1);
+  const clamp = (n) => Math.min(MAX_COINKS_PER_EXPEDITION, Math.max(1, Math.round(n)));
+  const extra = boosts.double ? Math.min(BOOST.double.maxExtra, coins * (BOOST.double.mult - 1)) : 0; // x2 con tope de extra
+  const dropChance = Math.min(1, zone.dropChance + (boosts.luck ? BOOST.luck.dropBonus : 0));
   return {
     survived: true, revived, rarity, ambush: false,
-    coinks: Math.min(MAX_COINKS_PER_EXPEDITION, Math.max(1, Math.round(coins))),
-    itemId: Math.random() < zone.dropChance ? rollItemId(rarity) : null,
+    coinks: clamp(coins + extra),
+    boostExtra: extra ? clamp(coins + extra) - clamp(coins) : 0, // Coinks extra que aportó el x2 (para mostrarlos)
+    itemId: Math.random() < dropChance ? rollItemId(rarity) : null,
     eventItemId: event && Math.random() < event.dropChance ? pickRandom(event.items) : null,
   };
 }
@@ -99,13 +106,19 @@ async function resolveExpedition(expId) {
   const zone = ZONES[exp.zoneId];
   const eq = exp.equipmentSnapshot;
   const event = exp.eventId ? EVENTS[exp.eventId] : null;
-  const outcome = rollOutcome(zone, exp.survivalChance, { perks: perksOf(eq), event });
+  // Boosts con cargas: se aplican los que el usuario tenga ahora y se gasta 1 carga de cada uno EN LA MISMA actualización que el botín
+  // (al volver, haya sobrevivido o no). Solo la resolución descuenta cargas y solo hay una expedición abierta por usuario: no hay carreras.
+  const user = await User.findOne({ discordId: exp.discordId });
+  const charges = chargesOf(user);
+  const boosts = { double: charges.double > 0, luck: charges.luck > 0 };
+  const outcome = rollOutcome(zone, exp.survivalChance, { perks: perksOf(eq), event, boosts });
+  outcome.boosts = boosts;
+  outcome.boostsLeft = { double: boosts.double ? charges.double - 1 : charges.double, luck: boosts.luck ? charges.luck - 1 : charges.luck };
   outcome.stolen = 0;
   if (outcome.ambush) outcome.stolen = await applyBossTheft(exp, zone).catch((e) => { console.error('[expediciones] robo del jefe:', e.message); return 0; });
   outcome.ambush = outcome.stolen > 0; // sin robo real (cartera casi vacía) no hay emboscada que contar
 
   // Desgaste: -1 uso a cada objeto exclusivo equipado (el equipo está bloqueado durante la expedición, así que sigue puesto).
-  const user = await User.findOne({ discordId: exp.discordId });
   const set = {};
   const broken = [];
   const usesLeft = [];
@@ -126,6 +139,7 @@ async function resolveExpedition(expId) {
 
   const update = { $inc: { 'piggy.stats.expeditions': 1, [outcome.survived ? 'piggy.stats.survived' : 'piggy.stats.deaths']: 1 } };
   if (Object.keys(set).length) update.$set = set;
+  for (const k of Object.keys(boosts)) if (boosts[k]) update.$inc[`piggy.boosts.${k}`] = -1;
   if (outcome.survived) {
     update.$inc.coinks = outcome.coinks;
     update.$inc.monthlyCoinks = outcome.coinks; // contador del leaderboard mensual (no es saldo)
@@ -196,6 +210,10 @@ function buildResultEmbed(exp, outcome) {
   const extras = (e) => {
     if (outcome.broken?.length) e.addFields({ name: t(L, 'expedition.return.broken'), value: outcome.broken.map((id) => `🔧 ${itemLabel(L, id)}`).join('\n') });
     if (outcome.usesLeft?.length) e.addFields({ name: t(L, 'expedition.return.uses'), value: outcome.usesLeft.map((u) => itemLabel(L, u.id, u.left)).join('\n') });
+    const bl = [];
+    if (outcome.boosts?.double) bl.push(t(L, 'expedition.return.boostDouble', { coins: (outcome.boostExtra || 0).toLocaleString('en-US'), left: outcome.boostsLeft.double }));
+    if (outcome.boosts?.luck) bl.push(t(L, 'expedition.return.boostLuck', { left: outcome.boostsLeft.luck }));
+    if (bl.length) e.addFields({ name: t(L, 'expedition.return.boosts'), value: bl.join('\n') });
   };
 
   if (!outcome.survived) {

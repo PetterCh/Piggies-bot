@@ -8,6 +8,7 @@ const { t } = require('../utils/i18n');
 const { fmt } = require('../utils/helpers');
 const { ITEMS, SLOTS, RARITIES, RARITY_INFO, SELL_PRICE, FUSION, FUSION_CONSOLATION, requiredDistinct, rollItemOfType, isNormal, perksOf } = require('../data/gameData');
 const { itemLabel, perkText } = require('../utils/itemText');
+const { chargesOf, activeLines } = require('./boosts');
 
 const isId = (s) => /^[a-f\d]{24}$/i.test(s);
 const pct = (n) => `${Math.round(n * 100)}%`;
@@ -75,6 +76,12 @@ function bagFields(L, inventory) {
 }
 
 /** Pantalla de inventario con botones de venta y fusión. Devuelve el payload para reply(). */
+/** Campo "✨ Boosts" con las cargas que tienes (nada si no tienes ninguno). */
+function boostFields(L, user) {
+  const lines = activeLines(L, chargesOf(user));
+  return lines.length ? [{ name: t(L, 'inv.boosts'), value: `${lines.join('\n')}\n${t(L, 'inv.boostsNote')}` }] : [];
+}
+
 async function renderInventory(interaction) {
   const L = interaction.lang;
   const user = await getUser(interaction.user.id);
@@ -90,6 +97,7 @@ async function renderInventory(interaction) {
         `\n${t(L, 'inv.bonus', { bonus: pct(equipmentBonus(eq)) })}` +
         (perks.loot || perks.revive ? `\n${t(L, 'inv.perks', { loot: Math.round(perks.loot * 100), revive: Math.round(perks.revive * 100) })}` : ''),
     },
+    ...boostFields(L, user),
     ...bagFields(L, user.piggy.inventory),
     { name: t(L, 'inv.stats'), value: t(L, 'inv.statsLine', { exp: s.expeditions, ok: s.survived, dead: s.deaths, loot: fmt(s.totalLoot) }) }
   );

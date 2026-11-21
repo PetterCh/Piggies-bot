@@ -2,6 +2,8 @@
 // El equipo, la venta y la fusión viven en /inventario.
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const Expedition = require('../../models/Expedition');
+const User = require('../../models/User');
+const { chargesOf, activeLines } = require('../../services/boosts');
 const { startExpedition, getOpenExpedition, cancelExpedition } = require('../../services/expeditions');
 const { askConfirmation } = require('../../utils/confirm');
 const { itemLabel } = require('../../utils/itemText');
@@ -79,6 +81,9 @@ module.exports = {
           { name: t('expedition.fReward'), value: `x${zone.rewardMult}`, inline: true },
           { name: t('expedition.fDuration'), value: t(`zone.${zone.id}.duration`), inline: true }
         );
+      // Boosts con cargas activos (Tienda de Expedición): se aplican y gastan 1 carga cada uno cuando el cerdito vuelve.
+      const boostLines = activeLines(L, chargesOf(await User.findOne({ discordId }).select('piggy.boosts').lean()));
+      if (boostLines.length) embed.addFields({ name: t('expedition.boostsField'), value: `${boostLines.join('\n')}\n${t('expedition.boostsNote')}` });
       // Arte: el GIF/WEBP de media.json de ESA zona (expedition.start.<zona> → expedition.start).
       const { files } = withMedia(embed, [`expedition.start.${zone.id}`, 'expedition.start']);
       return interaction.editReply({ embeds: [embed], files });

@@ -27,6 +27,11 @@ const userSchema = new mongoose.Schema(
         helmet: { type: Number, default: null },
       },
       inventory: { type: [inventoryItemSchema], default: [] },
+      // Boosts con CARGAS (v7.17, Tienda de Expedición): cada carga dura UNA expedición. Ver data/boosts.js.
+      boosts: {
+        double: { type: Number, default: 0, min: 0 }, // x2 Coinks
+        luck: { type: Number, default: 0, min: 0 }, // mejor loot
+      },
       stats: {
         expeditions: { type: Number, default: 0 },
         survived: { type: Number, default: 0 },

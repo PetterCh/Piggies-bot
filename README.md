@@ -430,3 +430,15 @@ npm start
 - `/arcade-panel` (admin): publica en el canal un panel permanente con un botón **Link** que abre `https://tu-url/arcade/` y un botón **🔑 Mi enlace personal** que entrega a cada usuario su enlace firmado (solo lo ve él). Tras subirlo ejecuta `npm run deploy`.
 - Avisos automáticos de **Piggy Crash** y **Buscaminas** (nombre + Coinks ganados/perdidos) en el canal de `/set-logs-channel`. Variable opcional `ARCADE_LOG_MIN` (por defecto 0 = todas las partidas). Se envían una sola vez por partida y nunca retrasan ni rompen el juego.
 - Sin cambios en la base de datos ni paquetes nuevos.
+
+## v7.17 — Boosts con cargas en la Tienda de Expedición
+
+- **Qué son:** consumibles cuya duración se mide en **expediciones** (cargas), no en horas. Dos tipos (`data/boosts.js`):
+  - 💰 **Doble Botín**: x2 Coinks en cada expedición exitosa (extra máximo 1,500 Coinks por expedición; el techo de 35,000 sigue valiendo).
+  - 🍀 **Amuleto de Suerte** (mejor loot): suerte de rareza x1.15 y +15 % de probabilidad de encontrar equipo.
+- **Tienda:** cada 24 h (junto a los legendarios) aparece un pack de cada tipo (pequeño 4 cargas o grande 10 cargas, se sortea). Stock 5 por pack y servidor, máx. 1 por persona y rotación. Packs: x2 4/2,200 · 10/5,000; Suerte 4/2,800 · 10/6,300.
+- **Cargas:** se guardan por usuario en `piggy.boosts.double` y `piggy.boosts.luck`. Se aplican solas y se gasta **1 carga de cada boost activo** cuando la expedición vuelve (sobreviva o no), en la misma operación atómica que el botín. Las expediciones canceladas no gastan.
+- **Compras repetidas:** las cargas del mismo tipo **se acumulan hasta 20**. Si la compra superaría el tope, se rechaza **antes de cobrar** avisando cuántas te caben.
+- **Dónde se ve:** tarjetas de la tienda, mensaje al enviar la expedición, resultado al volver, y `/inventario` (campo ⚡ Boosts).
+- **Balance:** `npm run boost:ev` muestra el extra esperado por carga en cada zona y equipo. Con los valores actuales rinde ~+10 % a +40 % neto en Ruinas/Abismo/Trono con equipo, y pierde en zonas bajas (no se puede abusar en el Bosque).
+- Sin migración: los usuarios existentes tienen 0 cargas por defecto y la rotación vigente recibe los boosts sola en el próximo minuto (sin tocar stock de legendarios).

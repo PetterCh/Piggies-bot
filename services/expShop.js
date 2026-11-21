@@ -1,4 +1,5 @@
 // Tienda de Expedición rotativa (v7.14): SOLO objetos épicos y legendarios, con stock muy limitado. Épicos cada 12 h; legendarios cada 24 h.
+// v7.17: junto a los legendarios (nivel 'slow', 24 h) rotan 2 BOOSTS con cargas (x2 Coinks y Suerte): ver data/boosts.js.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const ExpShopRotation = require('../models/ExpShopRotation');
 const GuildConfig = require('../models/GuildConfig');
@@ -13,6 +14,9 @@ const { askConfirmation } = require('../utils/confirm');
 const { logPurchase } = require('./purchaseLog');
 const { shuffle, sleep, fmt } = require('../utils/helpers');
 const config = require('../config');
+const { KINDS, PACKS, STOCK: BOOST_STOCK, MAX_CHARGES, isBoost, KIND_IDS } = require('../data/boosts');
+const { chargesOf, kindDesc } = require('./boosts');
+const BOOST_IDS = Object.keys(PACKS);
 
 // Dos niveles con frecuencias INDEPENDIENTES (config.expShop): el escaparate completo son 5 objetos. Composición = [rareza, cuántos objetos DISTINTOS].
 // El stock de cada objeto (1 unidad por servidor y rotación) está en SHOP_STOCK (data/exclusive.js). Los nombres de nivel (fast/slow) se
@@ -36,7 +40,17 @@ function pickItems(tier, prevIds = []) {
     const ordered = [...shuffle(pool.filter((id) => !prevIds.includes(id))), ...shuffle(pool.filter((id) => prevIds.includes(id)))];
     for (const itemId of ordered.slice(0, n)) out.push({ itemId, price: SHOP_PRICE[rarity], stock: SHOP_STOCK[rarity], total: SHOP_STOCK[rarity] });
   }
+  if (tier === 'slow') out.push(...pickBoosts(prevIds));
   return out;
+}
+
+/** Un pack de CADA tipo de boost por rotación; el tamaño (S/L) se sortea y evita repetir el del día anterior si hay alternativa. */
+function pickBoosts(prevIds = []) {
+  return KIND_IDS.map((kind) => {
+    const pool = BOOST_IDS.filter((id) => PACKS[id].kind === kind);
+    const id = [...shuffle(pool.filter((x) => !prevIds.includes(x))), ...shuffle(pool.filter((x) => prevIds.includes(x)))][0];
+    return { itemId: id, price: PACKS[id].price, stock: BOOST_STOCK, total: BOOST_STOCK };
+  });
 }
 
 // ---------------- Tarjetas ----------------
@@ -49,7 +63,27 @@ function buildHeader(L, rots) {
   return { embeds: [embed], files };
 }
 
+function buildBoostCard(L, rot, it) {
+  const pack = PACKS[it.itemId];
+  const kind = KINDS[pack.kind];
+  const soldOut = it.stock <= 0;
+  const embed = new EmbedBuilder().setColor(soldOut ? 0x7f8c8d : pack.kind === 'double' ? 0xf1c40f : 0x2ecc71)
+    .setTitle(`${kind.emoji} ${t(L, `boost.${pack.kind}.name`)} ×${pack.charges}`)
+    .setDescription(`${t(L, 'expShop.boostTag')}\n${kindDesc(L, pack.kind)}`)
+    .addFields(
+      { name: t(L, 'expShop.fCharges'), value: `🔋 ${pack.charges}`, inline: true },
+      { name: t(L, 'expShop.fPrice'), value: `🪙 **${fmt(it.price)}**`, inline: true },
+      { name: t(L, 'expShop.fStock'), value: soldOut ? t(L, 'store.soldOut') : `${it.stock}/${it.total}`, inline: true }
+    )
+    .setFooter({ text: t(L, 'expShop.boostFooter', { max: MAX_CHARGES }) });
+  const { files } = withMedia(embed, [`expshop.item.${it.itemId}`, `expshop.boost.${pack.kind}`]);
+  const button = new ButtonBuilder().setCustomId(`xshop:buy:${rot._id}:${it.itemId}`).setStyle(ButtonStyle.Success).setEmoji('🛒')
+    .setLabel(t(L, soldOut ? 'store.soldOut' : 'store.buy')).setDisabled(soldOut);
+  return { embeds: [embed], components: [new ActionRowBuilder().addComponents(button)], files };
+}
+
 function buildCard(L, rot, it) {
+  if (isBoost(it.itemId)) return buildBoostCard(L, rot, it);
   const item = ITEMS[it.itemId];
   const r = RARITY_INFO[item.rarity];
   const soldOut = it.stock <= 0;
@@ -128,7 +162,18 @@ async function ensureTier(guildId, tier) {
   const slot = currentSlot(tier);
   const ms = TIERS[tier].ms;
   const existing = await ExpShopRotation.findOne({ guildId, tier, slot });
-  if (existing) return { rot: existing, created: false };
+  if (existing) {
+    // Rotación 'slow' vigente creada ANTES de v7.17 (sin boosts): se le añaden los 2 boosts sin tocar el stock ni los compradores de los legendarios.
+    if (tier === 'slow' && !existing.items.some((i) => isBoost(i.itemId))) {
+      const patched = await ExpShopRotation.findOneAndUpdate(
+        { _id: existing._id, items: { $not: { $elemMatch: { itemId: { $in: BOOST_IDS } } } } },
+        { $push: { items: { $each: pickBoosts() } } },
+        { new: true }
+      );
+      if (patched) return { rot: patched, created: true }; // created:true => se republica el panel con las tarjetas nuevas
+    }
+    return { rot: existing, created: false };
+  }
   const prev = await ExpShopRotation.findOne({ guildId, tier }).sort({ slot: -1 });
   const fresh = { startsAt: new Date(slot * ms), endsAt: new Date((slot + 1) * ms), items: pickItems(tier, prev?.items.map((i) => i.itemId)), published: false };
   // Upsert atómico por (guildId, tier, slot): si dos ejecuciones coinciden, solo una inserta y la otra recibe la misma rotación.
@@ -148,7 +193,7 @@ async function ensureTier(guildId, tier) {
  * la rotación) para que se cree enseguida la nueva solo con épicos/legendarios. No afecta a objetos ya comprados (están en los inventarios).
  */
 async function purgeStale(client, guildId) {
-  const stale = (await ExpShopRotation.find({ guildId, endsAt: { $gt: new Date() } })).filter((rot) => rot.items.some((i) => !ALLOWED_RARITIES.has(ITEMS[i.itemId]?.rarity)));
+  const stale = (await ExpShopRotation.find({ guildId, endsAt: { $gt: new Date() } })).filter((rot) => rot.items.some((i) => !isBoost(i.itemId) && !ALLOWED_RARITIES.has(ITEMS[i.itemId]?.rarity)));
   for (const rot of stale) {
     if (rot.published) await deleteMessages(client, rot.channelId, [rot.headerMessageId, ...rot.items.map((i) => i.messageId)]);
     await ExpShopRotation.deleteOne({ _id: rot._id });
@@ -224,6 +269,8 @@ async function purchase(interaction, rotId, itemId) {
   if (it.buyers.includes(userId)) return eph('expShop.alreadyBought');
   if (it.stock <= 0) return eph('expShop.soldOut');
 
+  if (isBoost(itemId)) return purchaseBoost(interaction, rot, it);
+
   const item = ITEMS[itemId];
   const ok = await askConfirmation(interaction, {
     content: tt('expShop.confirm', { item: itemLabel(interaction.lang, itemId, item.maxUses), price: fmt(it.price), uses: item.maxUses, currency: config.currency.name }),
@@ -265,6 +312,64 @@ async function purchase(interaction, rotId, itemId) {
   const left = reserved.items.find((i) => i.itemId === itemId);
   logPurchase(interaction.client, interaction.guildId, { kind: 'expshop', itemId, price: it.price, buyerId: userId, delivery: 'inventory', stockLeft: left?.stock, stockTotal: left?.total });
   return eph('expShop.bought', { item: itemLabel(interaction.lang, itemId, item.maxUses) });
+}
+
+/**
+ * Compra de un boost con cargas. Mismo orden seguro que el equipo: reservar stock -> cobrar -> entregar (si falla, reembolsa y libera).
+ * Compras repetidas: las cargas del mismo tipo SE ACUMULAN hasta MAX_CHARGES; si la compra lo superaría se rechaza ANTES de cobrar.
+ */
+async function purchaseBoost(interaction, rot, it) {
+  const tt = interaction.t;
+  const userId = interaction.user.id;
+  const itemId = it.itemId;
+  const pack = PACKS[itemId];
+  const path = `piggy.boosts.${pack.kind}`;
+  const eph = (key, vars) => interaction.editReply(tt(key, vars));
+  const name = `${KINDS[pack.kind].emoji} ${tt(`boost.${pack.kind}.name`)} ×${pack.charges}`;
+
+  const have = chargesOf(await getUser(userId))[pack.kind];
+  const full = () => eph('expShop.boostFull', { name, have, max: MAX_CHARGES, n: pack.charges, free: Math.max(0, MAX_CHARGES - have) });
+  if (have + pack.charges > MAX_CHARGES) return full();
+
+  const ok = await askConfirmation(interaction, { content: tt('expShop.confirmBoost', { name, price: fmt(it.price), currency: config.currency.name, have, after: have + pack.charges }) });
+  if (!ok) return;
+
+  const reserved = await ExpShopRotation.findOneAndUpdate(
+    { _id: rot._id, endsAt: { $gt: new Date() }, items: { $elemMatch: { itemId, stock: { $gt: 0 }, buyers: { $ne: userId } } } },
+    { $inc: { 'items.$.stock': -1, 'items.$.sold': 1 }, $push: { 'items.$.buyers': userId } },
+    { new: true }
+  );
+  if (!reserved) return eph('expShop.soldOut');
+  const release = async () => {
+    await ExpShopRotation.updateOne({ _id: rot._id, 'items.itemId': itemId }, { $inc: { 'items.$.stock': 1, 'items.$.sold': -1 }, $pull: { 'items.$.buyers': userId } });
+    queueCardUpdate(interaction.client, rot._id, itemId);
+  };
+
+  try {
+    await removeCoinks(userId, it.price, { type: 'expshop_buy', reason: itemId, guildId: interaction.guildId });
+  } catch (err) {
+    await release();
+    if (err instanceof InsufficientFundsError) return eph('expShop.noFunds', { currency: config.currency.name });
+    throw err;
+  }
+
+  let delivered = false;
+  try {
+    // Filtro atómico: solo suma si el tope no se supera (si no existe el campo, también cuenta: $not/$gt no lo excluye).
+    const res = await User.updateOne({ discordId: userId, [path]: { $not: { $gt: MAX_CHARGES - pack.charges } } }, { $inc: { [path]: pack.charges } });
+    delivered = res.modifiedCount === 1;
+  } catch (err) {
+    console.error('[tienda-exp] fallo al entregar el boost, reembolsando', err);
+  }
+  if (!delivered) {
+    await addCoinks(userId, it.price, { type: 'expshop_refund', reason: itemId, guildId: interaction.guildId }).catch((e) => console.error('[tienda-exp] REEMBOLSO FALLÓ', userId, it.price, e));
+    await release();
+    return eph('expShop.deliverFailBoost');
+  }
+  queueCardUpdate(interaction.client, rot._id, itemId);
+  const left = reserved.items.find((i) => i.itemId === itemId);
+  logPurchase(interaction.client, interaction.guildId, { kind: 'expshop', name: `${KINDS[pack.kind].emoji} ${t(langForGuild(interaction.guild), `boost.${pack.kind}.name`)} ×${pack.charges}`, price: it.price, buyerId: userId, delivery: 'inventory', stockLeft: left?.stock, stockTotal: left?.total });
+  return eph('expShop.boughtBoost', { name, total: have + pack.charges });
 }
 
 module.exports = { purgeStale, ensureRotation, tick, removePanel, purchase, buildHeader, currentSlot, pickItems, TIERS };
