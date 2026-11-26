@@ -432,6 +432,7 @@ module.exports = {
     title: "🕹️ Arcade Panel",
     desc: "Play **Piggy Crash** and **Mines** with your Coinks.\n🌐 **Open Arcade** opens the website.\n🔑 **My personal link** gives you your private access (10 min, single use; only you can see it).",
     openWeb: "🌐 Open Arcade",
+    openSurvivor: "🐷 Piggy Survivor",
     myLink: "🔑 My personal link",
     posted: "✅ Panel posted in this channel.",
   },
@@ -441,6 +442,16 @@ module.exports = {
     win: "**{user}** won **+{coinks} Coinks** at **{game}** (bet {bet}, cashed out {payout} at x{mult}).",
     loseTitle: "{emoji} {user} lost at {game}",
     lose: "**{user}** lost **{coinks} Coinks** at **{game}**.",
+  },
+  survivor: {
+    intro: "🐷 **Piggy Survivor** — your personal link (valid for 10 minutes, single use). **Don't share it**.\n5 waves and a final boss. Rewarded runs cost 150 Coinks to enter (max. 5 per day, plus a daily Coinks cap). Beyond that you can play practice mode for free.",
+    button: "🚀 Play Piggy Survivor",
+  },
+  survivorLog: {
+    winTitle: "🏆 {user} defeated the Great Boar!",
+    win: "**{user}** beat the **Great Boar** in Piggy Survivor and won **+{coinks} Coinks** ({kills} kills, level {level}, {time}).",
+    fallTitle: "🐷 {user} fell in Piggy Survivor",
+    fall: "**{user}** reached wave **{wave}** of Piggy Survivor and won **+{coinks} Coinks** ({kills} kills, {time}).",
   },
   piggyWeb: {
     notFound: "❌ I couldn't find Piggie **#{id}**. Check the number.",

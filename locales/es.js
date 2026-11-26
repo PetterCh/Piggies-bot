@@ -439,6 +439,7 @@ module.exports = {
     title: "🕹️ Panel Arcade",
     desc: "Juega **Piggy Crash** y **Buscaminas** con tus Coinks.\n🌐 **Abrir Arcade** abre la web.\n🔑 **Mi enlace personal** te da tu acceso privado (10 min, un solo uso; solo lo ves tú).",
     openWeb: "🌐 Abrir Arcade",
+    openSurvivor: "🐷 Piggy Survivor",
     myLink: "🔑 Mi enlace personal",
     posted: "✅ Panel publicado en este canal.",
   },
@@ -448,6 +449,16 @@ module.exports = {
     win: "**{user}** ganó **+{coinks} Coinks** en **{game}** (apostó {bet}, cobró {payout} a x{mult}).",
     loseTitle: "{emoji} {user} perdió en {game}",
     lose: "**{user}** perdió **{coinks} Coinks** en **{game}**.",
+  },
+  survivor: {
+    intro: "🐷 **Piggy Survivor** — tu enlace personal (válido 10 minutos, de un solo uso). **No lo compartas**.\n5 oleadas y un jefe final. Entrada de 150 Coinks en las partidas con recompensa (máx. 5 al día y tope diario de Coinks). Fuera de ese límite puedes jugar en modo práctica, gratis.",
+    button: "🚀 Jugar Piggy Survivor",
+  },
+  survivorLog: {
+    winTitle: "🏆 ¡{user} derrotó al Gran Verraco!",
+    win: "**{user}** venció al **Gran Verraco** en Piggy Survivor y ganó **+{coinks} Coinks** ({kills} bajas, nivel {level}, {time}).",
+    fallTitle: "🐷 {user} cayó en Piggy Survivor",
+    fall: "**{user}** llegó hasta la oleada **{wave}** de Piggy Survivor y ganó **+{coinks} Coinks** ({kills} bajas, {time}).",
   },
   piggyWeb: {
     notFound: "❌ No encontré el Piggie **#{id}**. Revisa el número.",

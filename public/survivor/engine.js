@@ -1,0 +1,307 @@
+// Piggy Survivor — motor del juego (sin DOM). Lo usa el navegador (survivor.js) y el simulador de balance (scripts/survivor-sim.js).
+// Es determinista dado un `seed`: el mismo seed y los mismos movimientos dan la misma partida.
+(function (root, factory) {
+  const C = typeof module === 'object' && module.exports ? require('./config.js') : root.SurvivorConfig;
+  const m = factory(C);
+  if (typeof module === 'object' && module.exports) module.exports = m; else root.SurvivorEngine = m;
+})(typeof self !== 'undefined' ? self : this, function (C) {
+  const TAU = Math.PI * 2;
+  const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+  function create(seed = 1) {
+    const S = {
+      rng: mulberry32(seed), t: 0, wave: 1, waveT: 0, cleared: 0, status: 'play', kills: 0, level: 1, xp: 0, need: C.xpNeed(1), nextId: 1,
+      p: { x: 0, y: 0, hp: C.PLAYER.hp, maxHp: C.PLAYER.hp, inv: 0, face: 1, moving: false, speedMul: 1, dmgMul: 1, cdMul: 1, magnet: C.PLAYER.magnet, regen: 0, hurtT: 0 },
+      weapons: { acorn: 1 }, passives: {}, wcd: { acorn: 0.3, snort: 1.5 }, orbitAngle: { horseshoe: 0, ham: 0 },
+      enemies: [], shots: [], eshots: [], gems: [], fx: [], spawnAcc: 0, done: {}, boss: null, bossDefeated: false, choices: null,
+      banner: { id: 'wave:1', t: 3 }, spawned: 0, grid: new Map(),
+    };
+    return S;
+  }
+
+  // ---------- utilidades ----------
+  const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  function pickWeighted(S, mix) {
+    let tot = 0; for (const [, w] of mix) tot += w;
+    let r = S.rng() * tot;
+    for (const [t, w] of mix) { r -= w; if (r < 0) return t; }
+    return mix[0][0];
+  }
+  const waveCfg = (S) => (S.wave <= C.WAVES.length ? C.WAVES[S.wave - 1] : C.BOSS_STAGE);
+
+  function makeEnemy(S, type, x, y, w) {
+    const d = C.ENEMIES[type];
+    const e = { id: S.nextId++, type, x, y, hp: d.hp * w.hp, maxHp: d.hp * w.hp, r: d.r, dmg: d.dmg * w.dmg, speed: d.speed * w.spd, draw: d.draw, xp: d.xp, flash: 0, kx: 0, ky: 0, oc: {}, wob: S.rng() * TAU, shootCd: 1 + S.rng() * 1.5, face: 1 };
+    S.enemies.push(e); S.spawned++;
+    return e;
+  }
+  function ringPos(S, dist, jitter = 60) {
+    const a = S.rng() * TAU, d = dist + S.rng() * jitter;
+    return [S.p.x + Math.cos(a) * d, S.p.y + Math.sin(a) * d];
+  }
+
+  // ---------- jefe ----------
+  function spawnBoss(S, w) {
+    const [x, y] = ringPos(S, 480, 20);
+    const b = { id: S.nextId++, type: 'boss', boss: true, x, y, hp: C.BOSS.hp, maxHp: C.BOSS.hp, r: C.BOSS.r, dmg: C.BOSS.contact * w.dmg, speed: C.BOSS.speed, draw: C.BOSS.draw, xp: 0, flash: 0, kx: 0, ky: 0, oc: {}, wob: 0, face: 1,
+      phase: 1, tRadial: 2.5, tAim: 1.5, tDash: 5, tSummon: C.BOSS.summon.every, tSpiral: 0, spin: 0, dash: null };
+    S.enemies.push(b); S.boss = b; S.spawned++;
+  }
+  function eshot(S, x, y, ang, speed, dmg, life = 5, r = 10) { S.eshots.push({ x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, life, r }); }
+  function bossAI(S, b, dt, w) {
+    const f = b.hp / b.maxHp;
+    const newPhase = f > C.BOSS_PHASES[0] ? 1 : f > C.BOSS_PHASES[1] ? 2 : 3;
+    if (newPhase !== b.phase) { b.phase = newPhase; S.banner = { id: `phase:${newPhase}`, t: 2.2 }; b.dash = null; }
+    const p = S.p, ang = Math.atan2(p.y - b.y, p.x - b.x), dm = 10 * w.dmg;
+    const sp = [0, C.BOSS.speed, C.BOSS.speed * 1.2, C.BOSS.speed * 1.45][b.phase];
+    if (b.dash) { // embestida con aviso (línea roja) para poder esquivarla
+      b.dash.t -= dt;
+      if (b.dash.state === 'tele') { if (b.dash.t <= 0) { b.dash = { state: 'go', t: 0.55, a: b.dash.a }; } }
+      else { b.x += Math.cos(b.dash.a) * 430 * dt; b.y += Math.sin(b.dash.a) * 430 * dt; if (b.dash.t <= 0) b.dash = null; }
+    } else {
+      b.x += Math.cos(ang) * sp * dt; b.y += Math.sin(ang) * sp * dt;
+    }
+    b.face = Math.cos(ang) >= 0 ? 1 : -1;
+    b.tRadial -= dt; b.tAim -= dt; b.tDash -= dt; b.tSummon -= dt;
+    if (b.tRadial <= 0) { b.tRadial = [0, 3.2, 4.0, 3.6][b.phase]; const n = b.phase === 3 ? 16 : 12, o = S.rng() * TAU; for (let i = 0; i < n; i++) eshot(S, b.x, b.y, o + (i * TAU) / n, 150, dm); }
+    if (b.phase >= 2 && b.tAim <= 0) { b.tAim = b.phase === 2 ? 2.0 : 1.7; for (const d of [-0.22, 0, 0.22]) eshot(S, b.x, b.y, ang + d, 215, dm + 1); }
+    if (b.phase >= 2 && b.tDash <= 0 && !b.dash) { b.tDash = b.phase === 2 ? 6.5 : 5.2; b.dash = { state: 'tele', t: 0.9, a: ang }; }
+    if (b.phase === 3) {
+      b.tSpiral -= dt; if (b.tSpiral <= 0) { b.tSpiral = 0.38; b.spin += 0.55; eshot(S, b.x, b.y, b.spin, 140, dm - 1); eshot(S, b.x, b.y, b.spin + Math.PI, 140, dm - 1); }
+      if (b.tSummon <= 0) { b.tSummon = C.BOSS.summon.every; for (let i = 0; i < C.BOSS.summon.n; i++) { const [x, y] = ringPos(S, 420, 80); makeEnemy(S, C.BOSS.summon.type, x, y, w); } }
+    }
+  }
+
+  // ---------- armas ----------
+  const wl = (S, id) => S.weapons[id] || 0;
+  const lv = (S, id, key) => C.WEAPONS[id][key][wl(S, id) - 1];
+  function hurt(S, e, dmg, kb = 0, from = null) {
+    e.hp -= dmg; e.flash = 0.09;
+    if (kb && from && !e.boss) { const d = Math.hypot(e.x - from.x, e.y - from.y) || 1; e.kx += ((e.x - from.x) / d) * kb; e.ky += ((e.y - from.y) / d) * kb; }
+  }
+  function nearest(S, maxD) {
+    let best = null, bd = maxD * maxD;
+    for (const e of S.enemies) { const d = dist2(e, S.p); if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
+  function orbitPositions(S) {
+    const out = [];
+    for (const id of ['horseshoe', 'ham']) {
+      if (!wl(S, id)) continue;
+      const n = lv(S, id, 'n'), rad = id === 'horseshoe' ? C.ORBIT.rInner : C.ORBIT.rOuter;
+      for (let i = 0; i < n; i++) { const a = S.orbitAngle[id] + (i * TAU) / n; out.push({ id, x: S.p.x + Math.cos(a) * rad, y: S.p.y + Math.sin(a) * rad, a, r: (id === 'horseshoe' ? C.ORBIT.drawInner : C.ORBIT.drawOuter) * 0.5 - 2 }); }
+    }
+    return out;
+  }
+  function weapons(S, dt) {
+    const p = S.p;
+    if (wl(S, 'acorn')) {
+      S.wcd.acorn -= dt;
+      if (S.wcd.acorn <= 0) {
+        const tg = nearest(S, 560);
+        if (tg) {
+          S.wcd.acorn = lv(S, 'acorn', 'cd') * p.cdMul;
+          const n = lv(S, 'acorn', 'n'), base = Math.atan2(tg.y - p.y, tg.x - p.x), sp = C.WEAPONS.acorn.speed;
+          for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.16; S.shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: lv(S, 'acorn', 'dmg') * p.dmgMul, pierce: lv(S, 'acorn', 'pierce'), life: C.WEAPONS.acorn.life, hit: [] }); }
+        } else S.wcd.acorn = 0.05;
+      }
+    }
+    for (const id of ['horseshoe', 'ham']) if (wl(S, id)) S.orbitAngle[id] += lv(S, id, 'rps') * dt * (1 + 0.1 * (p.cdMul < 1 ? (1 - p.cdMul) * 3 : 0));
+    if (wl(S, 'snort')) {
+      S.wcd.snort -= dt;
+      if (S.wcd.snort <= 0) {
+        const rad = lv(S, 'snort', 'radius'), r2 = rad * rad;
+        let any = false;
+        for (const e of S.enemies) if (dist2(e, p) < (rad + e.r) ** 2) { any = true; break; }
+        if (any) {
+          S.wcd.snort = lv(S, 'snort', 'cd') * p.cdMul;
+          const dmg = lv(S, 'snort', 'dmg') * p.dmgMul;
+          for (const e of S.enemies) if (dist2(e, p) < (rad + e.r) ** 2) hurt(S, e, dmg, C.WEAPONS.snort.knock * 4, p);
+          S.fx.push({ k: 'ring', x: p.x, y: p.y, r: rad, t: 0.35, max: 0.35 });
+        } else S.wcd.snort = 0.1;
+      }
+    }
+  }
+
+  // ---------- cuadrícula espacial (separación de enemigos) ----------
+  const CELL = 70;
+  const key = (cx, cy) => ((cx & 0xffff) << 16) | (cy & 0xffff);
+  function separate(S, dt) {
+    const g = S.grid; g.clear();
+    for (const e of S.enemies) { if (e.boss) continue; const k = key(Math.floor(e.x / CELL), Math.floor(e.y / CELL)); let a = g.get(k); if (!a) g.set(k, (a = [])); a.push(e); }
+    for (const e of S.enemies) {
+      if (e.boss) continue;
+      const cx = Math.floor(e.x / CELL), cy = Math.floor(e.y / CELL);
+      for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+        const a = g.get(key(cx + ox, cy + oy)); if (!a) continue;
+        for (const o of a) {
+          if (o.id <= e.id) continue;
+          const dx = e.x - o.x, dy = e.y - o.y, min = (e.r + o.r) * 0.8, d2 = dx * dx + dy * dy;
+          if (d2 < min * min && d2 > 0.01) { const d = Math.sqrt(d2), push = ((min - d) / d) * 0.5; e.x += dx * push * 0.5; e.y += dy * push * 0.5; o.x -= dx * push * 0.5; o.y -= dy * push * 0.5; }
+        }
+      }
+    }
+  }
+
+  // ---------- paso principal ----------
+  function step(S, dtIn, input) {
+    if (S.status !== 'play') return;
+    const dt = Math.min(dtIn, 0.05);
+    S.t += dt; S.waveT += dt;
+    const p = S.p, w = waveCfg(S);
+    if (S.banner.t > 0) S.banner.t -= dt;
+
+    // jugador
+    let ix = input?.x || 0, iy = input?.y || 0;
+    const len = Math.hypot(ix, iy);
+    if (len > 1) { ix /= len; iy /= len; }
+    p.moving = len > 0.05;
+    if (p.moving) { p.x += ix * C.PLAYER.speed * p.speedMul * dt; p.y += iy * C.PLAYER.speed * p.speedMul * dt; if (Math.abs(ix) > 0.1) p.face = ix > 0 ? 1 : -1; }
+    p.inv = Math.max(0, p.inv - dt); p.hurtT = Math.max(0, p.hurtT - dt);
+    if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
+
+    // aparición de enemigos
+    if (S.wave <= C.WAVES.length) {
+      const k = S.waveT / w.dur;
+      S.spawnAcc += (w.r0 + (w.r1 - w.r0) * Math.min(1, k)) * dt;
+      for (const b of w.bursts || []) { const id = `b${S.wave}:${b.at}`; if (!S.done[id] && S.waveT >= b.at) { S.done[id] = 1; for (let i = 0; i < b.n; i++) { const a = (i * TAU) / b.n, d = 560; makeEnemy(S, b.type, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, w); } S.banner = { id: `ring:${b.type}`, t: 2 }; } }
+      for (const e of w.elites || []) { const id = `e${S.wave}:${e.at}`; if (!S.done[id] && S.waveT >= e.at) { S.done[id] = 1; const [x, y] = ringPos(S, 560, 40); makeEnemy(S, e.type, x, y, w); S.banner = { id: 'elite', t: 2 }; } }
+    } else if (!S.bossDefeated) S.spawnAcc += w.rate * dt;
+    while (S.spawnAcc >= 1) {
+      S.spawnAcc -= 1;
+      if (S.enemies.length >= C.MAX_ALIVE) { S.spawnAcc = Math.min(S.spawnAcc, 1); continue; }
+      const [x, y] = ringPos(S, 560, 70);
+      makeEnemy(S, pickWeighted(S, w.mix), x, y, w);
+    }
+
+    // enemigos
+    for (const e of S.enemies) {
+      e.flash = Math.max(0, e.flash - dt);
+      if (e.boss) { bossAI(S, e, dt, w); continue; }
+      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      const def = C.ENEMIES[e.type];
+      let mx = ux, my = uy;
+      if (def.wobble) { const s = Math.sin(S.t * 6 + e.wob) * 0.7; mx = ux - uy * s; my = uy + ux * s; }
+      if (def.ranged) {
+        const keep = def.ranged.keep;
+        if (d < keep - 50) { mx = -ux; my = -uy; } else if (d < keep + 20) { mx = -uy * 0.6; my = ux * 0.6; }
+        e.shootCd -= dt;
+        if (e.shootCd <= 0 && d < 520) { e.shootCd = def.ranged.cd; eshot(S, e.x, e.y, Math.atan2(dy, dx), def.ranged.speed, def.ranged.dmg * (e.dmg / def.dmg), 4, 9); }
+      }
+      e.x += (mx * e.speed + e.kx) * dt; e.y += (my * e.speed + e.ky) * dt;
+      e.kx *= Math.max(0, 1 - 7 * dt); e.ky *= Math.max(0, 1 - 7 * dt);
+      e.face = ux >= 0 ? 1 : -1;
+      if (d > 1100) { const [x, y] = ringPos(S, 560, 60); e.x = x; e.y = y; } // los rezagados vuelven al anillo: presión constante
+    }
+    separate(S, dt);
+
+    // armas
+    weapons(S, dt);
+    const orbs = orbitPositions(S);
+    for (const o of orbs) {
+      const dmg = lv(S, o.id, 'dmg') * p.dmgMul, hitCd = C.WEAPONS[o.id].hit;
+      for (const e of S.enemies) {
+        if ((e.oc[o.id] || 0) > S.t) continue;
+        if (dist2(e, o) < (e.r + o.r) ** 2) { e.oc[o.id] = S.t + hitCd; hurt(S, e, dmg, 150, o); }
+      }
+    }
+    S.orbs = orbs;
+    for (const s of S.shots) {
+      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      for (const e of S.enemies) {
+        if (s.life <= 0) break;
+        if (s.hit.includes(e.id)) continue;
+        if (dist2(e, s) < (e.r + C.PROJ.r) ** 2) { hurt(S, e, s.dmg, 60, s); s.hit.push(e.id); if (s.pierce-- <= 0) s.life = 0; }
+      }
+    }
+    S.shots = S.shots.filter((s) => s.life > 0);
+
+    // daño al jugador
+    const pr = C.PLAYER.r;
+    for (const e of S.enemies) {
+      if (p.inv > 0) break;
+      const body = e.boss && e.dash?.state === 'tele' ? 0 : e.r; // durante el aviso de la embestida el jefe no hace daño de contacto
+      if (body && dist2(e, p) < (e.r * 0.85 + pr) ** 2) damage(S, e.dmg);
+    }
+    for (const s of S.eshots) {
+      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (p.inv <= 0 && dist2(s, p) < (s.r + pr) ** 2) { damage(S, s.dmg); s.life = 0; }
+    }
+    S.eshots = S.eshots.filter((s) => s.life > 0);
+
+    // muertes, gemas y XP
+    if (S.enemies.some((e) => e.hp <= 0)) {
+      const alive = [];
+      for (const e of S.enemies) {
+        if (e.hp > 0) { alive.push(e); continue; }
+        S.kills++;
+        if (e.boss) { S.bossDefeated = true; S.status = 'won'; S.boss = null; S.fx.push({ k: 'boom', x: e.x, y: e.y, t: 1.2, max: 1.2 }); continue; }
+        S.gems.push({ x: e.x, y: e.y, v: e.xp });
+      }
+      S.enemies = S.bossDefeated ? [] : alive;
+      if (S.gems.length > 320) { const old = S.gems.shift(); S.gems[S.gems.length - 1].v += old.v; } // nunca se pierde XP: se fusiona
+    }
+    const mag = p.magnet, mag2 = mag * mag;
+    for (const g of S.gems) {
+      const d2 = dist2(g, p);
+      if (d2 < mag2 || g.pull) { g.pull = true; const d = Math.sqrt(d2) || 1; g.x += ((p.x - g.x) / d) * 420 * dt; g.y += ((p.y - g.y) / d) * 420 * dt; }
+    }
+    let gained = 0;
+    S.gems = S.gems.filter((g) => { if (dist2(g, p) < 26 * 26) { gained += g.v; return false; } return true; });
+    S.xp += gained;
+    S.fx = S.fx.filter((f) => (f.t -= dt) > 0);
+
+    // oleadas
+    if (S.status === 'play' && S.wave <= C.WAVES.length && S.waveT >= w.dur) {
+      S.cleared = S.wave; S.waveT = 0; p.hp = Math.min(p.maxHp, p.hp + C.WAVE_HEAL);
+      if (S.wave < C.WAVES.length) { S.wave++; S.banner = { id: `wave:${S.wave}`, t: 3 }; }
+      else { S.wave = C.WAVES.length + 1; spawnBoss(S, C.BOSS_STAGE); S.banner = { id: 'boss', t: 3.5 }; S.eshots = []; }
+    }
+    if (S.status === 'play' && p.hp <= 0) S.status = 'dead';
+    if (S.status === 'play' && S.xp >= S.need) levelUp(S);
+  }
+
+  function damage(S, d) { const p = S.p; p.hp -= d; p.inv = C.PLAYER.iframes; p.hurtT = 0.25; }
+
+  // ---------- subida de nivel ----------
+  function levelUp(S) {
+    S.xp -= S.need; S.level++; S.need = C.xpNeed(S.level);
+    S.choices = rollChoices(S); S.status = 'levelup';
+  }
+  function rollChoices(S) {
+    const pool = [];
+    for (const id of Object.keys(C.WEAPONS)) { const l = S.weapons[id] || 0; if (l < C.MAX_LEVEL) pool.push({ t: 'weapon', id, lvl: l + 1, w: 1 }); }
+    for (const id of Object.keys(C.PASSIVES)) { const l = S.passives[id] || 0; if (l < C.MAX_LEVEL) pool.push({ t: 'passive', id, lvl: l + 1, w: 0.85 }); }
+    const out = [];
+    while (out.length < 3 && pool.length) {
+      let tot = 0; for (const c of pool) tot += c.w;
+      let r = S.rng() * tot, i = 0;
+      for (; i < pool.length; i++) { r -= pool[i].w; if (r < 0) break; }
+      out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
+    }
+    while (out.length < 3) out.push({ t: 'heal', id: 'heal', lvl: 0 });
+    return out;
+  }
+  function recompute(S) {
+    const P = S.passives, p = S.p, cfg = C.PASSIVES;
+    p.speedMul = 1 + (P.speed || 0) * cfg.speed.per;
+    p.dmgMul = 1 + (P.might || 0) * cfg.might.per;
+    p.cdMul = Math.max(0.5, 1 - (P.haste || 0) * cfg.haste.per);
+    p.magnet = C.PLAYER.magnet * (1 + (P.magnet || 0) * cfg.magnet.per);
+    p.regen = (P.regen || 0) * cfg.regen.per;
+    const old = p.maxHp; p.maxHp = C.PLAYER.hp + (P.vigor || 0) * cfg.vigor.per; p.hp += p.maxHp - old;
+  }
+  function choose(S, i) {
+    if (S.status !== 'levelup' || !S.choices?.[i]) return false;
+    const c = S.choices[i];
+    if (c.t === 'weapon') { S.weapons[c.id] = c.lvl; if (c.lvl === 1) S.wcd[c.id] = 0.2; }
+    else if (c.t === 'passive') { S.passives[c.id] = c.lvl; recompute(S); }
+    else S.p.hp = Math.min(S.p.maxHp, S.p.hp + S.p.maxHp * 0.5);
+    S.choices = null; S.status = 'play';
+    if (S.xp >= S.need) levelUp(S); // varios niveles de golpe
+    return true;
+  }
+  const result = (S) => ({ cleared: S.cleared, wave: Math.min(S.wave, C.WAVES.length + 1), kills: S.kills, boss: !!S.bossDefeated, timeMs: Math.round(S.t * 1000), level: S.level });
+
+  return { create, step, choose, result, orbitPositions, mulberry32 };
+});

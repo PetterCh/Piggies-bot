@@ -42,4 +42,29 @@ async function announce(doc) {
   }
 }
 
-module.exports = { setClient, announce };
+/** Aviso de Piggy Survivor: siempre si derrotó al jefe; si no, solo cuando la recompensa llega a SURVIVOR_LOG_MIN (por defecto 400). */
+async function announceSurvivor(run) {
+  try {
+    if (!client || !run || !run.guildId || !run.rewarded) return;
+    const r = run.result || {};
+    const min = Number(process.env.SURVIVOR_LOG_MIN);
+    if (!r.boss && (run.payout || 0) < (Number.isFinite(min) && process.env.SURVIVOR_LOG_MIN !== undefined && process.env.SURVIVOR_LOG_MIN !== '' ? min : 400)) return;
+    const cfg = await getGuildConfig(run.guildId);
+    if (!cfg.logsChannelId) return;
+    const channel = await client.channels.fetch(cfg.logsChannelId).catch(() => null);
+    if (!channel?.isTextBased()) return;
+    const L = langForGuild(client.guilds.cache.get(run.guildId));
+    const secs = Math.round((r.timeMs || 0) / 1000);
+    const vars = { user: escapeMarkdown(String(run.userName || 'Piggy')).slice(0, 60), coinks: fmt(run.payout || 0), kills: fmt(r.kills || 0), wave: Math.min(r.cleared + 1, 5), time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, level: r.level || 1 };
+    const embed = new EmbedBuilder()
+      .setColor(r.boss ? 0xf1c40f : 0xe67e22)
+      .setTitle(t(L, r.boss ? 'survivorLog.winTitle' : 'survivorLog.fallTitle', vars))
+      .setDescription(t(L, r.boss ? 'survivorLog.win' : 'survivorLog.fall', vars))
+      .setTimestamp();
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+  } catch (e) {
+    console.error('[arcadeLog] survivor:', e.message);
+  }
+}
+
+module.exports = { setClient, announce, announceSurvivor };

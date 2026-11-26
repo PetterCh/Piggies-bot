@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Piggy Survivor</title><meta name="robots" content="noindex">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="survivor.css">
+</head><body>
+<div id="stage">
+  <canvas id="cv" width="960" height="540"></canvas>
+
+  <div id="hud" hidden>
+    <div id="hpWrap"><div id="hpBar"></div><span id="hpTxt"></span></div>
+    <div id="topInfo"><span id="wave"></span><b id="timer">0:00</b><span id="kills"></span></div>
+    <div id="lvl"></div>
+    <div id="bossWrap" hidden><span id="bossName"></span><div class="bar"><div id="bossBar"></div></div></div>
+    <div id="xpWrap"><div id="xpBar"></div></div>
+    <div id="inv"></div>
+    <div id="banner" hidden></div>
+    <button id="pauseBtn" aria-label="pause">⏸</button>
+  </div>
+
+  <div id="joy" hidden><div id="knob"></div></div>
+
+  <div id="ovl" class="ovl">
+    <div class="card" id="screen"></div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="survivor.js"></script>
+</body></html>

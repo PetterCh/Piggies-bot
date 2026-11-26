@@ -26,6 +26,7 @@ module.exports = {
       .setDescription(tr(L, 'arcadePanel.desc'));
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`${base}/arcade/`).setLabel(tr(L, 'arcadePanel.openWeb')),
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`${base}/survivor/`).setLabel(tr(L, 'arcadePanel.openSurvivor')),
       new ButtonBuilder().setStyle(ButtonStyle.Primary).setCustomId('arcp:link').setLabel(tr(L, 'arcadePanel.myLink')),
     );
     await interaction.channel.send({ embeds: [embed], components: [row] });

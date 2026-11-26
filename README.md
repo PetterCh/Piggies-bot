@@ -442,3 +442,25 @@ npm start
 - **Dónde se ve:** tarjetas de la tienda, mensaje al enviar la expedición, resultado al volver, y `/inventario` (campo ⚡ Boosts).
 - **Balance:** `npm run boost:ev` muestra el extra esperado por carga en cada zona y equipo. Con los valores actuales rinde ~+10 % a +40 % neto en Ruinas/Abismo/Trono con equipo, y pierde en zonas bajas (no se puede abusar en el Bosque).
 - Sin migración: los usuarios existentes tienen 0 cargas por defecto y la rotación vigente recibe los boosts sola en el próximo minuto (sin tocar stock de legendarios).
+
+## v7.18 — Piggy Survivor
+
+- **Qué es:** minijuego de supervivencia estilo Vampire Survivors en la web (`/survivor/`). Comando `/survivor [piggie]` (enlace personal firmado, igual que `/arcade`) y botón Link en `/arcade-panel`. 5 oleadas + jefe final (Gran Verraco, 3 fases), 4 armas (maíz, herraduras y jamón orbitales, resoplido), 6 mejoras pasivas, cartas de 3 opciones al subir de nivel, teclado (WASD/flechas) y joystick táctil (horizontal y vertical).
+- **Recompensas (Coinks)**, calculadas en el servidor: por oleada superada 60/90/130/180/240, 0,3 por baja (máx. 400) y 1.200 por derrotar al jefe. Victoria completa ≈ 2.200–2.300. Entrada 150 Coinks, 5 partidas con premio al día y tope de 3.000 Coinks/día; el resto de partidas son modo práctica (gratis, sin premio). Referencia: Volcán rinde ~468 Coinks/h pasivos y las zonas altas 6–9 mil al día, así que las expediciones siguen siendo la fuente principal.
+- **Leaderboard mensual:** se paga con `addCoinks` (tipo `survivor_win`), la misma ruta que usan las expediciones: suma a `coinks` y a `monthlyCoinks`. La entrada y los reembolsos no cuentan.
+- **Anti-trampas:** el servidor registra el inicio (`SurvivorRun`) y al terminar valida tiempo (no puede superar el tiempo real), oleadas (la oleada N exige haber jugado su duración), bajas (presupuesto máximo de enemigos generados) y tiempo mínimo del jefe. Un resultado solo se acepta una vez y el pago es idempotente.
+- **Logs:** aviso en el canal de `/set-logs-channel` al derrotar al jefe o cuando la recompensa llega a `SURVIVOR_LOG_MIN`.
+- **Sprites:** carpeta `public/piggies/survivor/` (ver su README). **Balance:** `npm run survivor:sim`.
+- Variables opcionales: `SURVIVOR_ENABLED`, `SURVIVOR_ENTRY`, `SURVIVOR_DAILY_RUNS`, `SURVIVOR_DAILY_CAP`, `SURVIVOR_LOG_MIN`. Tras subirlo: `npm run deploy` (comando nuevo `/survivor`).
+
+## v7.18 — Piggy Survivor
+
+- **Comando:** `/survivor [piggie:ID]` (ejecuta `npm run deploy`). Entrega un enlace personal firmado (misma seguridad que el Arcade) a `/survivor/`. El panel de `/arcade-panel` ahora tiene también un botón Link a Piggy Survivor.
+- **Juego:** 5 oleadas (Claro, Cueva de Murciélagos, Pantano del Jabalí, Torre del Brujo, Noche Roja) + Gran Verraco (3 fases: anillos de balas, embestidas con aviso, espirales e invocaciones). Armas: Bellota (proyectil), Herradura y Jamón (orbitales), Bufido (onda); mejoras de velocidad, daño, cadencia, imán, vida y regeneración. Cartas de mejora al subir de nivel (1-2-3 o toque). WASD/flechas o joystick flotante táctil; lienzo horizontal y vertical.
+- **Sprites:** `public/piggies/survivor/` (ver el README de esa carpeta). Todo es opcional: sin PNG se dibujan respaldos limpios.
+- **Economía** (`public/survivor/config.js`, `REWARD`): oleadas 60/90/130/180/240, 0.3 por baja (máx. 400), jefe +1,200 (victoria completa ≈ 2,200-2,300). Entrada 150 Coinks, máx. 5 partidas con recompensa al día y tope de 3,000 Coinks/día; el resto es modo práctica gratis. Equilibrio: Volcán rinde ~11 k/día y las zonas altas 6-9 k/día, así que Survivor es un complemento (≤ 3 k/día) y las expediciones siguen mandando.
+- **Leaderboard:** el premio se abona con `addCoinks(type 'survivor_win')`, la misma vía que el resto; cuenta en `monthlyCoinks` y queda en el Ledger. La entrada (`survivor_entry`) es un gasto normal.
+- **Anti-trampas:** `/start` registra la hora del servidor y cobra la entrada; `/finish` valida el tiempo (no puede superar al real), el tiempo mínimo por oleada y por jefe, el máximo de bajas posible según el balance y el formato. El premio lo calcula el servidor, solo se paga una vez (idempotente) y `reconcile` reintenta pagos y reembolsos. Resultados imposibles se descartan.
+- **Logs:** en el canal de `/set-logs-channel` si derrotó al jefe o ganó ≥ `SURVIVOR_LOG_MIN` (400).
+- **Variables opcionales:** `SURVIVOR_ENABLED`, `SURVIVOR_ENTRY`, `SURVIVOR_DAILY_RUNS`, `SURVIVOR_DAILY_CAP`, `SURVIVOR_LOG_MIN`. Balance: `npm run survivor:sim`.
+- Nueva colección `survivorruns` (Mongoose la crea sola); sin migración.

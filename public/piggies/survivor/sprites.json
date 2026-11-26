@@ -1,0 +1,10 @@
+{
+  "_ayuda": "Opcional. Solo hace falta si un PNG es una TIRA HORIZONTAL de frames (ancho = 100 x frames). frames = cuántos, fps = velocidad. Sin entrada = imagen fija.",
+  "player": { "frames": 1, "fps": 8 },
+  "enemy-rat": { "frames": 1, "fps": 8 },
+  "enemy-bat": { "frames": 1, "fps": 8 },
+  "enemy-boar": { "frames": 1, "fps": 8 },
+  "enemy-wizard": { "frames": 1, "fps": 8 },
+  "enemy-brute": { "frames": 1, "fps": 8 },
+  "boss": { "frames": 1, "fps": 8 }
+}

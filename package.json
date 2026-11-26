@@ -1,6 +1,6 @@
 {
   "name": "coinks-bot",
-  "version": "7.17.0",
+  "version": "7.18.0",
   "description": "Bot de Discord: NFTs, economía Coinks y minijuegos",
   "main": "index.js",
   "scripts": {
@@ -12,7 +12,8 @@
     "check:i18n": "node scripts/check-i18n.js",
     "check:commands": "node scripts/check-commands.js",
     "expedition:ev": "node scripts/expedition-ev.js",
-    "boost:ev": "node scripts/boost-ev.js"
+    "boost:ev": "node scripts/boost-ev.js",
+    "survivor:sim": "node scripts/survivor-sim.js"
   },
   "engines": {
     "node": ">=18.17"

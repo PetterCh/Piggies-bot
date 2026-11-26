@@ -35,6 +35,18 @@ function startWebServer() {
     setTimeout(() => arcade.reconcile().catch((e) => console.error('[arcade] reconcile:', e.message)), 20_000);
     setInterval(() => arcade.reconcile().catch((e) => console.error('[arcade] reconcile:', e.message)), 5 * 60_000).unref();
   }
+  // Piggy Survivor (/survivor): desactívalo con SURVIVOR_ENABLED=off. Sprites en public/piggies/survivor/ (se sirven por /piggies/survivor/...).
+  if (!['off', 'false', '0', 'no'].includes(String(process.env.SURVIVOR_ENABLED || 'on').toLowerCase())) {
+    app.use(require('../routes/survivor'));
+    app.use('/survivor', (req, res, next) => {
+      res.set({ 'Content-Security-Policy': "default-src 'none'; img-src 'self' data: https://cdn.discordapp.com; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+      next();
+    });
+    app.use('/survivor', express.static(path.join(__dirname, '..', 'public', 'survivor'), { dotfiles: 'ignore', redirect: true, maxAge: '5m' }));
+    const survivor = require('./survivor/service');
+    setTimeout(() => survivor.reconcile().catch((e) => console.error('[survivor] reconcile:', e.message)), 25_000);
+    setInterval(() => survivor.reconcile().catch((e) => console.error('[survivor] reconcile:', e.message)), 5 * 60_000).unref();
+  }
   app.use((req, res) => res.status(404).type('text').send('Not found'));
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => { console.error('[web]', err.message); res.status(500).type('text').send('Error'); });
