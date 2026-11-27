@@ -26,6 +26,9 @@
     pick: 'Sube de nivel — elige una mejora', lvl: 'Nv', pause: 'Pausa', resume: 'Continuar', quit: 'Abandonar', win: '¡VICTORIA!', lose: 'Has caído', retry: '🐷 Jugar otra vez', menu: 'Menú',
     result: 'Resultado', kills: 'Bajas', time: 'Tiempo', wave: 'Oleada', cleared: 'Oleadas superadas', won: 'Coinks ganados', gross: 'Calculado', capped: 'Recortado por el tope diario', fee2: 'Entrada pagada', sending: 'Validando partida…', invalid: 'La partida no pasó la validación y no se pagó.', retryFin: 'Reintentar envío', noreward: 'Partida de práctica: sin recompensa.',
     heal: 'Jamón asado', healD: 'Recupera el 50 % de tu vida.', waveN: 'OLEADA', ring: '¡Anillo de enemigos!', elite: '¡Verraco Élite!', bossB: '¡JEFE FINAL!', ph2: '¡Fase 2: embestidas!', ph3: '¡Fase 3: furia!', bossHp: 'GRAN VERRACO',
+    zoneOut: '⚠ ¡FUERA DE LA ZONA! Vuelve al centro', zoneNote: 'La zona segura se cierra: si sales, pierdes vida.', evHow: 'Cada cierto tiempo ocurre un evento (bueno o malo). Vigila el aviso.',
+    ev: { frenzy: ['¡FRENESÍ!', 'Más velocidad y cadencia'], magnet: ['¡IMÁN GIGANTE!', 'Las gemas vuelan hacia ti'], heal: ['LLUVIA DE CURACIÓN', 'Recuperas vida poco a poco'], shield: ['¡ESCUDO!', 'Absorbe el próximo daño'], xp2: ['¡DOBLE XP!', 'Las gemas valen el doble'],
+      ambush: ['¡EMBOSCADA!', 'Enemigos desde todos lados: busca el hueco'], heavy: ['GRAVEDAD PESADA', 'Te mueves más lento'], fog: ['NIEBLA', 'Visión reducida'], rage: ['¡ENEMIGOS ENFURECIDOS!', 'Se mueven más rápido'] },
     w_acorn: ['Bellotas', 'Dispara bellotas al enemigo más cercano.'], w_horseshoe: ['Herraduras', 'Giran a tu alrededor y golpean.'], w_ham: ['Jamones', 'Órbita exterior en sentido contrario.'], w_snort: ['Resoplido', 'Onda que daña y empuja.'],
     p_speed: ['Zapatillas', '+8 % de velocidad.'], p_might: ['Fuerza', '+13 % de daño.'], p_haste: ['Furia', '-8 % de recarga.'], p_magnet: ['Imán', '+35 % de radio de recogida.'], p_vigor: ['Corazón', '+25 de vida máxima (y cura).'], p_regen: ['Regeneración', '+0.55 de vida por segundo.'],
     up: { acorn: ['+1 bellota', '+1 bellota', '+1 bellota y más daño', '+1 bellota, perfora'], horseshoe: ['+1 herradura', '+velocidad', '+1 herradura', '+daño y velocidad'], ham: ['+1 jamón', '+daño', '+1 jamón', '+1 jamón'], snort: ['+daño y radio', '+daño y radio', '+daño y radio', '+daño y radio'] },
@@ -37,6 +40,9 @@
     pick: 'Level up — choose an upgrade', lvl: 'Lv', pause: 'Paused', resume: 'Resume', quit: 'Give up', win: 'VICTORY!', lose: 'You fell', retry: '🐷 Play again', menu: 'Menu',
     result: 'Result', kills: 'Kills', time: 'Time', wave: 'Wave', cleared: 'Waves cleared', won: 'Coinks won', gross: 'Calculated', capped: 'Reduced by the daily cap', fee2: 'Entry paid', sending: 'Validating run…', invalid: "The run didn't pass validation and wasn't paid.", retryFin: 'Retry sending', noreward: 'Practice run: no reward.',
     heal: 'Roast ham', healD: 'Restores 50% of your health.', waveN: 'WAVE', ring: 'Enemy ring!', elite: 'Elite Boar!', bossB: 'FINAL BOSS!', ph2: 'Phase 2: charges!', ph3: 'Phase 3: fury!', bossHp: 'GREAT BOAR',
+    zoneOut: '⚠ OUT OF THE ZONE! Head to the center', zoneNote: 'The safe zone keeps shrinking: stay out and you lose health.', evHow: 'Every so often a random event (good or bad) hits. Watch the warning.',
+    ev: { frenzy: ['FRENZY!', 'More speed and fire rate'], magnet: ['GIANT MAGNET!', 'Gems fly towards you'], heal: ['HEALING RAIN', 'You recover health over time'], shield: ['SHIELD!', 'Absorbs the next damage'], xp2: ['DOUBLE XP!', 'Gems are worth double'],
+      ambush: ['AMBUSH!', 'Enemies from all sides: find the gap'], heavy: ['HEAVY GRAVITY', 'You move slower'], fog: ['FOG', 'Reduced vision'], rage: ['ENRAGED ENEMIES!', 'They move faster'] },
     w_acorn: ['Acorns', 'Shoots acorns at the nearest enemy.'], w_horseshoe: ['Horseshoes', 'Spin around you and hit.'], w_ham: ['Hams', 'Outer orbit, opposite direction.'], w_snort: ['Snort', 'A shockwave that hurts and pushes.'],
     p_speed: ['Sneakers', '+8% speed.'], p_might: ['Might', '+13% damage.'], p_haste: ['Haste', '-8% cooldown.'], p_magnet: ['Magnet', '+35% pickup radius.'], p_vigor: ['Heart', '+25 max health (and heals).'], p_regen: ['Regen', '+0.55 health per second.'],
     up: { acorn: ['+1 acorn', '+1 acorn', '+1 acorn and more damage', '+1 acorn, pierces'], horseshoe: ['+1 horseshoe', '+speed', '+1 horseshoe', '+damage and speed'], ham: ['+1 ham', '+damage', '+1 ham', '+1 ham'], snort: ['+damage and radius', '+damage and radius', '+damage and radius', '+damage and radius'] },
@@ -151,7 +157,7 @@
       <div class="row">${chip(TX.bal, '🪙 ' + fmt(me.balance))}${chip(TX.fee, '🪙 ' + fmt(me.fee))}${chip(TX.runs, `${me.runsToday}/${me.dailyRuns}`)}${chip(TX.cap, `${fmt(me.earnedToday)}/${fmt(me.dailyCap)}`)}</div>
       <div>${why}</div>
       <div class="row">${chip(TX.perWave, r.perWave.join(' · '))}${chip(TX.perKill, `${r.perKill} (max ${r.killCap})`)}${chip(TX.boss, '+' + fmt(r.boss))}</div>
-      <p>${TX.howto}</p>
+      <p>${TX.howto}</p><p>${TX.zoneNote} ${TX.evHow}</p>
       <button class="main" id="goBtn">${TX.start}</button> <a class="main alt" href="/arcade/">${TX.back}</a>`);
     $('goBtn').onclick = beginRun;
   }
@@ -171,7 +177,7 @@
   async function refreshMenu() { try { me = await api('/me'); } catch (e) { me = null; } menuScreen(); }
 
   function startGame(seed) {
-    S = E.create(seed); cam = { x: 0, y: 0 }; acc = 0; finishing = false; lastBanner = '';
+    S = E.create(seed); cam = { x: 0, y: 0 }; acc = 0; finishing = false; lastBanner = ''; lastEvBanner = '';
     mode = 'playing'; hide(); hud.hidden = false; last = performance.now();
     renderInv();
   }
@@ -278,7 +284,7 @@
 
   // ---------------- Dibujo ----------------
   const ENEMY_SPRITE = { rat: 'enemy-rat', bat: 'enemy-bat', boar: 'enemy-boar', wizard: 'enemy-wizard', brute: 'enemy-brute' };
-  let lastBanner = '';
+  let lastBanner = '', lastEvBanner = '';
   function drawWorld() {
     const w = S.wave <= C.WAVES.length ? C.WAVES[S.wave - 1] : C.BOSS_STAGE;
     ctx.fillStyle = w.bg; ctx.fillRect(0, 0, W, H);
@@ -292,6 +298,28 @@
     }
   }
   const sx = (x) => x - cam.x + W / 2, sy = (y) => y - cam.y + H / 2;
+  // Zona segura: el exterior se oscurece en rojo, el borde pulsa y una flecha junto al Piggy apunta al centro cuando estás cerca del borde o fuera.
+  function drawZone() {
+    const cx = sx(0), cy = sy(0), r = S.zoneR, near = Math.hypot(S.p.x, S.p.y) > r - C.ZONE.warn;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cx, cy, r, 0, Math.PI * 2, true); ctx.clip('evenodd');
+    ctx.fillStyle = S.outside ? `rgba(150,0,25,${0.38 + 0.08 * Math.sin(tAnim * 9)})` : 'rgba(110,0,30,0.32)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,40,70,.10)'; const g = 64; ctx.beginPath(); for (let i = -H; i < W + H; i += g) { ctx.moveTo(i, 0); ctx.lineTo(i - H, H); } ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(255,40,70,.10)'; ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = near ? 7 : 4; ctx.strokeStyle = near ? `rgba(255,80,100,${0.75 + 0.25 * Math.sin(tAnim * 8)})` : 'rgba(255,255,255,.55)'; ctx.setLineDash([22, 14]); ctx.lineDashOffset = -tAnim * 40;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function drawZoneArrow() {
+    const p = S.p, d = Math.hypot(p.x, p.y); if (d < S.zoneR - C.ZONE.warn) return;
+    const a = Math.atan2(-p.y, -p.x), px = sx(p.x), py = sy(p.y), bx = px + Math.cos(a) * 78, by = py + Math.sin(a) * 78, pulse = 1 + 0.12 * Math.sin(tAnim * 10);
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(a); ctx.scale(pulse, pulse);
+    ctx.fillStyle = S.outside ? '#ff3b55' : '#ffd24a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(-10, -20); ctx.lineTo(-2, 0); ctx.lineTo(-10, 20); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+  }
+  function drawFog() {
+    const vis = S.mods.fog; if (!vis) return;
+    const x = sx(S.p.x), y = sy(S.p.y), g = ctx.createRadialGradient(x, y, vis * 0.55, x, y, vis * 1.15);
+    g.addColorStop(0, 'rgba(18,14,30,0)'); g.addColorStop(1, 'rgba(18,14,30,.97)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
   function render() {
     drawWorld();
     const p = S.p;
@@ -299,6 +327,7 @@
     // telegrafía de la embestida del jefe
     const b = S.boss;
     if (b && b.dash && b.dash.state === 'tele') { ctx.strokeStyle = `rgba(255,60,60,${0.35 + 0.35 * Math.sin(tAnim * 30)})`; ctx.lineWidth = 36; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx(b.x), sy(b.y)); ctx.lineTo(sx(b.x) + Math.cos(b.dash.a) * 520, sy(b.y) + Math.sin(b.dash.a) * 520); ctx.stroke(); }
+    drawZone();
     for (const f of S.fx) {
       if (f.k === 'ring') { const k = 1 - f.t / f.max; ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - k)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), f.r * (0.3 + 0.7 * k), 0, 7); ctx.stroke(); }
       else if (f.k === 'boom') { const k = 1 - f.t / f.max; ctx.fillStyle = `rgba(255,220,120,${1 - k})`; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), 40 + 260 * k, 0, 7); ctx.fill(); }
@@ -316,6 +345,18 @@
     for (const o of S.orbs || []) draw('orbit-' + o.id, sx(o.x), sy(o.y), o.id === 'horseshoe' ? C.ORBIT.drawInner : C.ORBIT.drawOuter, false, tAnim, o.a);
     for (const s of S.shots) draw('proj-acorn', sx(s.x), sy(s.y), C.PROJ.draw, false, tAnim);
     for (const s of S.eshots) draw(s.r >= 10 && s.dmg >= 9 && S.boss ? 'proj-boss' : 'proj-enemy', sx(s.x), sy(s.y), C.PROJ.draw + 2, false, tAnim);
+    if (p.shield > 0) { ctx.strokeStyle = `rgba(110,193,255,${0.6 + 0.3 * Math.sin(tAnim * 8)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 46, 0, 7); ctx.stroke(); }
+    const cur = S.ev.cur;
+    if (cur) { // tinte de pantalla según el evento
+      if (cur.id === 'heal') { ctx.fillStyle = 'rgba(66,215,125,.10)'; ctx.fillRect(0, 0, W, H); for (let i = 0; i < 14; i++) { const x = (i * 97 + (tAnim * 60 * (1 + (i % 3) * 0.4))) % W, y = (tAnim * 140 + i * 83) % H; ctx.fillStyle = 'rgba(120,255,170,.8)'; ctx.fillRect(x - 1, y, 3, 11); ctx.fillRect(x - 5, y + 4, 11, 3); } }
+      else if (cur.id === 'frenzy') { ctx.strokeStyle = `rgba(255,220,80,${0.35 + 0.15 * Math.sin(tAnim * 12)})`; ctx.lineWidth = 14; ctx.strokeRect(7, 7, W - 14, H - 14); }
+      else if (cur.id === 'xp2') { ctx.fillStyle = 'rgba(110,193,255,.07)'; ctx.fillRect(0, 0, W, H); }
+      else if (cur.id === 'rage') { const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${0.28 + 0.1 * Math.sin(tAnim * 9)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+      else if (cur.id === 'heavy') { ctx.fillStyle = 'rgba(90,70,40,.12)'; ctx.fillRect(0, 0, W, H); }
+      else if (cur.id === 'ambush' && S.ev.amb && S.ev.amb.delay > 0) { ctx.fillStyle = `rgba(255,40,60,${0.10 + 0.08 * Math.sin(tAnim * 14)})`; ctx.fillRect(0, 0, W, H); }
+    }
+    drawFog(); drawZoneArrow();
+    if (S.zoneFlash > 0) { ctx.fillStyle = `rgba(255,0,40,${S.zoneFlash * 0.8})`; ctx.fillRect(0, 0, W, H); }
     if (p.hurtT > 0) { ctx.fillStyle = `rgba(255,0,40,${p.hurtT * 0.9})`; ctx.fillRect(0, 0, W, H); }
     if (p.hp < p.maxHp * 0.3) { const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H * 0.85); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(180,0,30,${0.35 + 0.15 * Math.sin(tAnim * 6)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   }
@@ -332,6 +373,11 @@
     $('wave').textContent = w ? `${TX.waveN} ${w}/5` : '☠ ' + TX.bossHp; $('kills').textContent = `💀 ${S.kills}`;
     const b = S.boss; $('bossWrap').hidden = !b;
     if (b) { $('bossName').textContent = `${TX.bossHp} · ${b.phase}/3`; $('bossBar').style.width = Math.max(0, (b.hp / b.maxHp) * 100) + '%'; }
+    const cur = S.ev.cur, ec = $('evChip'); ec.hidden = !cur;
+    if (cur) { const T = TX.ev[cur.id]; ec.className = cur.good ? 'good' : 'bad'; $('evIc').textContent = C.EVENTS.types[cur.id].icon + ' '; $('evNm').textContent = `${T[0].replace(/[¡!]/g, '')} · ${Math.ceil(cur.t)}s`; $('evBar').style.width = Math.max(0, (cur.t / cur.max) * 100) + '%'; }
+    const eb = $('evBanner'), wantEv = S.evBanner.t > 0 ? S.evBanner.id : '';
+    if (wantEv !== lastEvBanner) { lastEvBanner = wantEv; eb.hidden = !wantEv; if (wantEv) { const id = wantEv.slice(3), T = TX.ev[id]; eb.className = C.EVENTS.types[id].good ? 'good' : 'bad'; eb.innerHTML = `${C.EVENTS.types[id].icon} ${T[0]}<small>${T[1]}</small>`; eb.style.animation = 'none'; void eb.offsetWidth; eb.style.animation = ''; } }
+    const zw = $('zoneWarn'); zw.hidden = !S.outside; if (S.outside) zw.textContent = TX.zoneOut;
     const bn = $('banner'), want = S.banner.t > 0 ? S.banner.id : '';
     if (want !== lastBanner) { lastBanner = want; bn.hidden = !want; if (want) { bn.innerHTML = BANNERS(want); bn.style.animation = 'none'; void bn.offsetWidth; bn.style.animation = ''; } }
   }

@@ -1,6 +1,6 @@
 // /arcade-panel — (Admin) Publica un panel fijo en el canal con botones:
 //   · Botón Link  -> abre directamente la web del Panel Arcade (https://tu-url/arcade/)
-//   · Botón normal -> entrega a cada usuario su enlace PERSONAL (firmado, 10 min, un solo uso), solo visible para él.
+//   · Botón normal -> entrega a cada usuario su enlace PERSONAL (firmado, 1 hora, un solo uso), solo visible para él.
 // Un botón Link no puede llevar un token distinto por persona, por eso existe el segundo botón.
 const { SlashCommandBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } = require('discord.js');
 const { publicBaseUrl } = require('../../web/piggies');

@@ -11,15 +11,20 @@
   function create(seed = 1) {
     const S = {
       rng: mulberry32(seed), t: 0, wave: 1, waveT: 0, cleared: 0, status: 'play', kills: 0, level: 1, xp: 0, need: C.xpNeed(1), nextId: 1,
-      p: { x: 0, y: 0, hp: C.PLAYER.hp, maxHp: C.PLAYER.hp, inv: 0, face: 1, moving: false, speedMul: 1, dmgMul: 1, cdMul: 1, magnet: C.PLAYER.magnet, regen: 0, hurtT: 0 },
+      p: { x: 0, y: 0, hp: C.PLAYER.hp, maxHp: C.PLAYER.hp, inv: 0, face: 1, moving: false, speedMul: 1, dmgMul: 1, cdMul: 1, magnet: C.PLAYER.magnet, regen: 0, hurtT: 0, shield: 0 },
       weapons: { acorn: 1 }, passives: {}, wcd: { acorn: 0.3, snort: 1.5 }, orbitAngle: { horseshoe: 0, ham: 0 },
       enemies: [], shots: [], eshots: [], gems: [], fx: [], spawnAcc: 0, done: {}, boss: null, bossDefeated: false, choices: null,
       banner: { id: 'wave:1', t: 3 }, spawned: 0, grid: new Map(),
+      // v7.20: zona segura, eventos y modificadores temporales
+      zoneR: C.ZONE.r0, outside: false, zoneTick: C.ZONE.tick, zoneT: 0, zoneFlash: 0,
+      ev: { cur: null, next: 0, lastBad: false, lastId: null, amb: null, count: 0 }, evBanner: { id: '', t: 0 }, mods: { speed: 1, cd: 1, magnet: 1, xp: 1, enemy: 1, fog: 0 },
     };
+    S.ev.next = rnd(S, C.EVENTS.first);
     return S;
   }
 
   // ---------- utilidades ----------
+  const rnd = (S, [a, b]) => a + S.rng() * (b - a);
   const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
   function pickWeighted(S, mix) {
     let tot = 0; for (const [, w] of mix) tot += w;
@@ -31,7 +36,7 @@
 
   function makeEnemy(S, type, x, y, w) {
     const d = C.ENEMIES[type];
-    const e = { id: S.nextId++, type, x, y, hp: d.hp * w.hp, maxHp: d.hp * w.hp, r: d.r, dmg: d.dmg * w.dmg, speed: d.speed * w.spd, draw: d.draw, xp: d.xp, flash: 0, kx: 0, ky: 0, oc: {}, wob: S.rng() * TAU, shootCd: 1 + S.rng() * 1.5, face: 1 };
+    const e = { id: S.nextId++, type, x, y, hp: d.hp * w.hp, maxHp: d.hp * w.hp, r: d.r, dmg: d.dmg * w.dmg, speed: d.speed * w.spd * C.PACE.enemy, draw: d.draw, xp: d.xp, flash: 0, kx: 0, ky: 0, oc: {}, wob: S.rng() * TAU, shootCd: 1 + S.rng() * 1.5, face: 1 };
     S.enemies.push(e); S.spawned++;
     return e;
   }
@@ -94,19 +99,19 @@
     return out;
   }
   function weapons(S, dt) {
-    const p = S.p;
+    const p = S.p, cdm = p.cdMul * C.PACE.cd * S.mods.cd;
     if (wl(S, 'acorn')) {
       S.wcd.acorn -= dt;
       if (S.wcd.acorn <= 0) {
         const tg = nearest(S, 560);
         if (tg) {
-          S.wcd.acorn = lv(S, 'acorn', 'cd') * p.cdMul;
+          S.wcd.acorn = lv(S, 'acorn', 'cd') * cdm;
           const n = lv(S, 'acorn', 'n'), base = Math.atan2(tg.y - p.y, tg.x - p.x), sp = C.WEAPONS.acorn.speed;
           for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.16; S.shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: lv(S, 'acorn', 'dmg') * p.dmgMul, pierce: lv(S, 'acorn', 'pierce'), life: C.WEAPONS.acorn.life, hit: [] }); }
         } else S.wcd.acorn = 0.05;
       }
     }
-    for (const id of ['horseshoe', 'ham']) if (wl(S, id)) S.orbitAngle[id] += lv(S, id, 'rps') * dt * (1 + 0.1 * (p.cdMul < 1 ? (1 - p.cdMul) * 3 : 0));
+    for (const id of ['horseshoe', 'ham']) if (wl(S, id)) S.orbitAngle[id] += lv(S, id, 'rps') * C.PACE.orbit * dt * (1 + 0.1 * (p.cdMul < 1 ? (1 - p.cdMul) * 3 : 0));
     if (wl(S, 'snort')) {
       S.wcd.snort -= dt;
       if (S.wcd.snort <= 0) {
@@ -114,7 +119,7 @@
         let any = false;
         for (const e of S.enemies) if (dist2(e, p) < (rad + e.r) ** 2) { any = true; break; }
         if (any) {
-          S.wcd.snort = lv(S, 'snort', 'cd') * p.cdMul;
+          S.wcd.snort = lv(S, 'snort', 'cd') * cdm;
           const dmg = lv(S, 'snort', 'dmg') * p.dmgMul;
           for (const e of S.enemies) if (dist2(e, p) < (rad + e.r) ** 2) hurt(S, e, dmg, C.WEAPONS.snort.knock * 4, p);
           S.fx.push({ k: 'ring', x: p.x, y: p.y, r: rad, t: 0.35, max: 0.35 });
@@ -143,6 +148,68 @@
     }
   }
 
+  // ---------- eventos aleatorios ----------
+  function pickEvent(S) {
+    const T = C.EVENTS.types, hpF = S.p.hp / S.p.maxHp, inBoss = S.wave > C.WAVES.length;
+    const good = inBoss || S.ev.lastBad || hpF < C.EVENTS.badMinHp || S.rng() < 0.5; // nunca dos castigos seguidos ni con poca vida
+    const ids = Object.keys(T).filter((id) => T[id].good === good && id !== S.ev.lastId);
+    let tot = 0; const ws = ids.map((id) => { const x = good && hpF < 0.55 && (id === 'heal' || id === 'shield') ? 3 : 1; tot += x; return x; });
+    let r = S.rng() * tot, i = 0; for (; i < ids.length; i++) { r -= ws[i]; if (r < 0) break; }
+    return ids[Math.min(i, ids.length - 1)];
+  }
+  function startEvent(S) {
+    const id = pickEvent(S), d = C.EVENTS.types[id], p = S.p;
+    S.ev.cur = { id, t: d.dur, max: d.dur, good: d.good }; S.ev.lastBad = !d.good; S.ev.lastId = id; S.ev.count++;
+    S.evBanner = { id: `ev:${id}`, t: 2.6 };
+    if (id === 'shield') p.shield = d.hp;
+    if (id === 'magnet') for (const g of S.gems) g.pull = true;
+    if (id === 'ambush') S.ev.amb = { delay: d.delay, left: Math.min(d.nMax, d.nBase + d.nPerWave * Math.min(S.wave, C.WAVES.length)), total: 0, acc: 0, gapA: S.rng() * TAU };
+    if (id === 'ambush') S.ev.amb.total = S.ev.amb.left;
+  }
+  function ambushSpawn(S, amb, w) {
+    const d = C.EVENTS.types.ambush;
+    amb.left--;
+    if (S.enemies.length >= C.MAX_ALIVE) return;
+    const a = amb.gapA + (d.gap + (1 - d.gap) * S.rng()) * TAU, dist = d.ring + S.rng() * 50; // queda un hueco libre para escapar
+    makeEnemy(S, pickWeighted(S, w.mix), S.p.x + Math.cos(a) * dist, S.p.y + Math.sin(a) * dist, w);
+  }
+  function events(S, dt, w) {
+    const ev = S.ev, p = S.p, m = S.mods;
+    m.speed = 1; m.cd = 1; m.magnet = 1; m.xp = 1; m.enemy = 1; m.fog = 0;
+    if (S.evBanner.t > 0) S.evBanner.t -= dt;
+    if (!ev.cur) { if (S.t >= ev.next && S.banner.t <= 0 && S.status === 'play') startEvent(S); if (!ev.cur) return; }
+    const cur = ev.cur, d = C.EVENTS.types[cur.id];
+    cur.t -= dt;
+    if (cur.id === 'frenzy') { m.speed = d.speed; m.cd = d.cd; }
+    else if (cur.id === 'magnet') m.magnet = d.magnet;
+    else if (cur.id === 'heal') p.hp = Math.min(p.maxHp, p.hp + d.hps * dt);
+    else if (cur.id === 'xp2') m.xp = d.xp;
+    else if (cur.id === 'heavy') m.speed = d.speed;
+    else if (cur.id === 'fog') m.fog = d.vis;
+    else if (cur.id === 'rage') m.enemy = d.enemy;
+    else if (cur.id === 'ambush' && ev.amb) {
+      const amb = ev.amb;
+      if (amb.delay > 0) amb.delay -= dt;
+      else { amb.acc += (amb.total / Math.max(0.5, d.dur - d.delay)) * dt; while (amb.acc >= 1 && amb.left > 0) { amb.acc -= 1; ambushSpawn(S, amb, w); } }
+    }
+    if (cur.t <= 0) {
+      if (cur.id === 'ambush' && ev.amb) while (ev.amb.left > 0) ambushSpawn(S, ev.amb, w);
+      if (cur.id === 'shield') p.shield = 0;
+      ev.amb = null; ev.cur = null; ev.next = S.t + rnd(S, C.EVENTS.gap);
+    }
+  }
+
+  // ---------- zona segura ----------
+  function zone(S, dt) {
+    const p = S.p, z = C.ZONE;
+    S.zoneR = C.zoneRadius(S.wave, S.waveT);
+    S.zoneFlash = Math.max(0, S.zoneFlash - dt);
+    S.outside = Math.hypot(p.x, p.y) > S.zoneR;
+    if (!S.outside) { S.zoneTick = z.tick; return; }
+    S.zoneT += dt; S.zoneTick -= dt;
+    while (S.zoneTick <= 0) { S.zoneTick += z.tick; p.hp -= C.zoneDps(S.wave) * z.tick; S.zoneFlash = 0.22; } // daño directo: no da invulnerabilidad ni se frena con el escudo
+  }
+
   // ---------- paso principal ----------
   function step(S, dtIn, input) {
     if (S.status !== 'play') return;
@@ -156,9 +223,11 @@
     const len = Math.hypot(ix, iy);
     if (len > 1) { ix /= len; iy /= len; }
     p.moving = len > 0.05;
-    if (p.moving) { p.x += ix * C.PLAYER.speed * p.speedMul * dt; p.y += iy * C.PLAYER.speed * p.speedMul * dt; if (Math.abs(ix) > 0.1) p.face = ix > 0 ? 1 : -1; }
+    if (p.moving) { const spd = C.PLAYER.speed * p.speedMul * S.mods.speed; p.x += ix * spd * dt; p.y += iy * spd * dt; if (Math.abs(ix) > 0.1) p.face = ix > 0 ? 1 : -1; }
     p.inv = Math.max(0, p.inv - dt); p.hurtT = Math.max(0, p.hurtT - dt);
     if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
+    zone(S, dt);
+    events(S, dt, w);
 
     // aparición de enemigos
     if (S.wave <= C.WAVES.length) {
@@ -188,7 +257,7 @@
         e.shootCd -= dt;
         if (e.shootCd <= 0 && d < 520) { e.shootCd = def.ranged.cd; eshot(S, e.x, e.y, Math.atan2(dy, dx), def.ranged.speed, def.ranged.dmg * (e.dmg / def.dmg), 4, 9); }
       }
-      e.x += (mx * e.speed + e.kx) * dt; e.y += (my * e.speed + e.ky) * dt;
+      const es = e.speed * S.mods.enemy; e.x += (mx * es + e.kx) * dt; e.y += (my * es + e.ky) * dt;
       e.kx *= Math.max(0, 1 - 7 * dt); e.ky *= Math.max(0, 1 - 7 * dt);
       e.face = ux >= 0 ? 1 : -1;
       if (d > 1100) { const [x, y] = ringPos(S, 560, 60); e.x = x; e.y = y; } // los rezagados vuelven al anillo: presión constante
@@ -241,14 +310,14 @@
       S.enemies = S.bossDefeated ? [] : alive;
       if (S.gems.length > 320) { const old = S.gems.shift(); S.gems[S.gems.length - 1].v += old.v; } // nunca se pierde XP: se fusiona
     }
-    const mag = p.magnet, mag2 = mag * mag;
+    const mag = p.magnet * S.mods.magnet, mag2 = mag * mag;
     for (const g of S.gems) {
       const d2 = dist2(g, p);
-      if (d2 < mag2 || g.pull) { g.pull = true; const d = Math.sqrt(d2) || 1; g.x += ((p.x - g.x) / d) * 420 * dt; g.y += ((p.y - g.y) / d) * 420 * dt; }
+      if (d2 < mag2 || g.pull) { g.pull = true; const d = Math.sqrt(d2) || 1; const pv = 420 * C.PACE.pull; g.x += ((p.x - g.x) / d) * pv * dt; g.y += ((p.y - g.y) / d) * pv * dt; }
     }
     let gained = 0;
     S.gems = S.gems.filter((g) => { if (dist2(g, p) < 26 * 26) { gained += g.v; return false; } return true; });
-    S.xp += gained;
+    S.xp += gained * S.mods.xp;
     S.fx = S.fx.filter((f) => (f.t -= dt) > 0);
 
     // oleadas
@@ -261,7 +330,7 @@
     if (S.status === 'play' && S.xp >= S.need) levelUp(S);
   }
 
-  function damage(S, d) { const p = S.p; p.hp -= d; p.inv = C.PLAYER.iframes; p.hurtT = 0.25; }
+  function damage(S, d) { const p = S.p; if (p.shield > 0) { const a = Math.min(p.shield, d); p.shield -= a; d -= a; } p.hp -= d; p.inv = C.PLAYER.iframes; p.hurtT = d > 0 ? 0.25 : 0.1; }
 
   // ---------- subida de nivel ----------
   function levelUp(S) {

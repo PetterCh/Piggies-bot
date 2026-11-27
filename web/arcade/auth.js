@@ -6,7 +6,7 @@ const config = require('../../config');
 // Secreto: ARCADE_SECRET (recomendado) o, si no existe, un derivado del token del bot (que ya es secreto).
 const SECRET = process.env.ARCADE_SECRET || crypto.createHash('sha256').update(`arcade:${config.token || 'dev-only'}`).digest('hex');
 const COOKIE = 'arcade_session';
-const LINK_TTL_MS = 10 * 60_000;
+const LINK_TTL_MS = 60 * 60_000; // el enlace personal vale 1 hora (un solo uso)
 const SESSION_TTL_MS = 3 * 3600_000;
 
 const b64 = (b) => Buffer.from(b).toString('base64url');
@@ -35,7 +35,7 @@ function verify(token, kind) {
 const cleanName = (s) => String(s || 'Piggy').replace(/[\u0000-\u001f<>]/g, '').slice(0, 32) || 'Piggy';
 const cleanAvatar = (u) => (typeof u === 'string' && /^https:\/\/cdn\.discordapp\.com\/[\w\-/.?=&]{1,200}$/.test(u) ? u : '');
 
-/** Enlace de un solo uso para /arcade (10 min). */
+/** Enlace de un solo uso para /arcade y /survivor (1 hora). */
 const createLinkToken = ({ id, name, avatar, guildId }) =>
   sign({ k: 'link', u: String(id), n: cleanName(name), a: cleanAvatar(avatar), g: guildId || null, j: crypto.randomBytes(9).toString('base64url'), exp: Date.now() + LINK_TTL_MS });
 

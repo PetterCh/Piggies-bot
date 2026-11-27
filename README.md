@@ -2,7 +2,7 @@
 
 ## Novedades v7.15 — 🕹️ Panel Arcade (Piggy Crash, Buscaminas, Ranking)
 
-- **`/arcade`** genera un enlace personal **firmado (HMAC-SHA256), de un solo uso y válido 10 min**; solo lo ve quien ejecuta el comando. Al abrirlo, el servidor lo canjea por una cookie de sesión firmada (HttpOnly, SameSite=Lax, 3 h) y redirige a `/arcade/`. El ID de Discord sale **solo de la firma**: cambiar la URL, el cuerpo o la cookie lo invalida. Las POST exigen la cabecera `X-Arcade` y un `Origin` propio (anti-CSRF) y hay límite de peticiones.
+- **`/arcade`** genera un enlace personal **firmado (HMAC-SHA256), de un solo uso y válido 1 hora**; solo lo ve quien ejecuta el comando. Al abrirlo, el servidor lo canjea por una cookie de sesión firmada (HttpOnly, SameSite=Lax, 3 h) y redirige a `/arcade/`. El ID de Discord sale **solo de la firma**: cambiar la URL, el cuerpo o la cookie lo invalida. Las POST exigen la cabecera `X-Arcade` y un `Origin` propio (anti-CSRF) y hay límite de peticiones.
 - **Todo en el servidor:** apuesta (`removeCoinks` atómico, una partida abierta por usuario con índice único parcial), punto de explosión, posición de bombas, multiplicadores y premios (`addCoinks` solo a quien consigue cambiar el estado de la partida con un `findOneAndUpdate` condicionado; un cobro doble paga una vez). El cliente nunca recibe el punto de explosión ni las bombas hasta que la partida termina. `reconcile()` (cada 5 min) abona premios pendientes y reembolsa apuestas cobradas cuya partida quedó a medias.
 - **Matemática** (`web/arcade/math.js`): Crash con RTP 96 % en cualquier momento de retirada (simulado: 95.9–96.3 %), 4 % de explosión instantánea, máx. 100x; Buscaminas 5×5 con 1–24 bombas, RTP 96 %. Límites configurables con variables `ARCADE_*` (ver `.env.example`): apuesta 10–5,000 y premio máx. 50,000 por partida. El Arcade **no** cuenta para el ranking mensual del bot.
 - **Web** (`public/arcade/`): barra fija con usuario y saldo (se actualiza cada 3 s y tras cada acción), pestañas Crash / Buscaminas / Ranking (mejor multiplicador o mayor ganancia, este mes o histórico).
@@ -464,3 +464,10 @@ npm start
 - **Logs:** en el canal de `/set-logs-channel` si derrotó al jefe o ganó ≥ `SURVIVOR_LOG_MIN` (400).
 - **Variables opcionales:** `SURVIVOR_ENABLED`, `SURVIVOR_ENTRY`, `SURVIVOR_DAILY_RUNS`, `SURVIVOR_DAILY_CAP`, `SURVIVOR_LOG_MIN`. Balance: `npm run survivor:sim`.
 - Nueva colección `survivorruns` (Mongoose la crea sola); sin migración.
+
+### v7.20 — Survivor: ritmo, zona que se cierra y eventos; enlace de 1 hora
+- **Enlace personal de 1 hora** (`web/arcade/auth.js`, `LINK_TTL_MS`): sigue siendo de un solo uso. Los textos de `/arcade`, `/arcade-panel`, `/survivor` y la web lo indican. La sesión (cookie) sigue durando 3 h.
+- **Ritmo** (`public/survivor/config.js`, `PACE`): +15 % velocidad del Piggy, -12 % recarga de armas, +12 % giro orbital, +10 % velocidad de enemigos, +12 % aparición, gemas e imán más rápidos. Un solo objeto para subir/bajar todo; la validación anti-trampas hereda la frecuencia de aparición.
+- **Zona segura** (`ZONE`): círculo que baja de 1050 a 880/760/650/560/490 px a lo largo de las 5 oleadas y a 450 en el jefe. Fuera: tick cada 0,5 s (6/8/10/12/14/16 vida por segundo según la etapa, sin invulnerabilidad). Se ve el borde punteado, el exterior en rojo, un aviso y una flecha hacia el centro.
+- **Eventos** (`EVENTS`): uno cada ~38 s (el primero a los 25-35 s), siempre con aviso y barra de tiempo. Buenos: Frenesí, Imán gigante, Lluvia de curación, Escudo, Doble XP. Malos: Emboscada (con hueco libre y 1,5 s de aviso), Gravedad pesada, Niebla, Enemigos enfurecidos. Nunca dos malos seguidos, ninguno con menos del 40 % de vida y en el jefe solo salen buenos.
+- **Balance:** `npm run survivor:sim 60 1 good` (el 3.er/4.º argumento son semilla y perfil). El bot bueno gana entre ~18 % (100 partidas) y ~33 % (otro lote de 40) según la semilla: en la línea de antes de la v7.20 (~20 %).

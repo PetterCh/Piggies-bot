@@ -4,7 +4,7 @@
   'use strict';
   var es = /^es/i.test(navigator.language || '');
   var TX = es ? {
-    tabCrash: 'Piggy Crash', tabMines: 'Buscaminas', tabLb: 'Ranking', needLogin: 'Abre el Arcade con el comando /arcade en Discord (tu enlace personal caduca a los 10 minutos).',
+    tabCrash: 'Piggy Crash', tabMines: 'Buscaminas', tabLb: 'Ranking', needLogin: 'Abre el Arcade con el comando /arcade en Discord (tu enlace personal caduca a la hora).',
     bet: 'Apuesta', bombs: 'Bombas', mult: 'Multiplicador', next: 'Siguiente', cashNow: 'Cobras ahora', takeoff: '🚀 Despegar', cash: 'COBRAR', again: 'Empezar',
     lbMult: 'Mejor multiplicador', lbProfit: 'Mayor ganancia', lbMonth: 'Este mes', lbAll: 'Histórico', empty: 'Todavía no hay cobros. ¡Sé el primero!',
     hintCrash: 'Elige tu apuesta, despega y cobra antes de que el cerdito explote.', hintMines: 'Elige apuesta y bombas. Cada casilla segura sube el multiplicador; cobra cuando quieras.',
@@ -13,7 +13,7 @@
     e_bombs: 'Elige entre 1 y 24 bombas.', e_cell: 'Casilla no válida.', e_norevealed: 'Descubre al menos una casilla antes de cobrar.', e_rate: 'Vas muy rápido, espera un momento.',
     e_auth: 'Sesión caducada. Usa /arcade otra vez.', e_csrf: 'Petición rechazada.', e_server: 'Error del servidor. Inténtalo de nuevo.', max: 'MAX', cashBtn: 'COBRAR +{p}'
   } : {
-    tabCrash: 'Piggy Crash', tabMines: 'Mines', tabLb: 'Leaderboard', needLogin: 'Open the Arcade with the /arcade command on Discord (your personal link expires after 10 minutes).',
+    tabCrash: 'Piggy Crash', tabMines: 'Mines', tabLb: 'Leaderboard', needLogin: 'Open the Arcade with the /arcade command on Discord (your personal link expires after 1 hour).',
     bet: 'Bet', bombs: 'Bombs', mult: 'Multiplier', next: 'Next', cashNow: 'Cash out now', takeoff: '🚀 Take off', cash: 'CASH OUT', again: 'Start',
     lbMult: 'Best multiplier', lbProfit: 'Biggest win', lbMonth: 'This month', lbAll: 'All time', empty: 'No cash-outs yet. Be the first!',
     hintCrash: 'Pick your bet, take off and cash out before the piggy explodes.', hintMines: 'Pick a bet and bombs. Every safe tile raises the multiplier; cash out whenever you want.',

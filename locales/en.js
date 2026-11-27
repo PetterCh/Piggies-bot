@@ -425,12 +425,12 @@ module.exports = {
 
   arcade: {
     noWeb: "⚠️ The Arcade isn't configured yet (the service's public URL is missing). Let an admin know.",
-    intro: "🕹️ **Arcade Panel** — your personal link (valid for 10 minutes, single use). **Don't share it**: it gives access to your Coinks balance.\nEvery bet is validated on the server with your real Coinks. Play responsibly. 🐷",
+    intro: "🕹️ **Arcade Panel** — your personal link (valid for 1 hour, single use). **Don't share it**: it gives access to your Coinks balance.\nEvery bet is validated on the server with your real Coinks. Play responsibly. 🐷",
     button: "🚀 Open Arcade",
   },
   arcadePanel: {
     title: "🕹️ Arcade Panel",
-    desc: "Play **Piggy Crash** and **Mines** with your Coinks.\n🌐 **Open Arcade** opens the website.\n🔑 **My personal link** gives you your private access (10 min, single use; only you can see it).",
+    desc: "Play **Piggy Crash** and **Mines** with your Coinks.\n🌐 **Open Arcade** opens the website.\n🔑 **My personal link** gives you your private access (1 hour, single use; only you can see it).",
     openWeb: "🌐 Open Arcade",
     openSurvivor: "🐷 Piggy Survivor",
     myLink: "🔑 My personal link",
@@ -444,7 +444,7 @@ module.exports = {
     lose: "**{user}** lost **{coinks} Coinks** at **{game}**.",
   },
   survivor: {
-    intro: "🐷 **Piggy Survivor** — your personal link (valid for 10 minutes, single use). **Don't share it**.\n5 waves and a final boss. Rewarded runs cost {fee} Coinks to enter (max. {runs} per day, daily cap of {cap} Coinks). Beyond that you can play practice mode for free.",
+    intro: "🐷 **Piggy Survivor** — your personal link (valid for 1 hour, single use). **Don't share it**.\n5 waves and a final boss. Rewarded runs cost {fee} Coinks to enter (max. {runs} per day, daily cap of {cap} Coinks). Beyond that you can play practice mode for free.",
     button: "🚀 Play Piggy Survivor",
   },
   survivorLog: {

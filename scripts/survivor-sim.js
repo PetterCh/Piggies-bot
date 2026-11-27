@@ -32,12 +32,15 @@ function botInput(S, skill, state) {
     const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1;
     if (d < 170) { const sp = Math.hypot(s.vx, s.vy), px = -s.vy / sp, py = s.vx / sp, sgn = (dx * px + dy * py) >= 0 ? 1 : -1; const w = (170 - d) / 170 * 2.2; fx += px * sgn * w; fy += py * sgn * w; danger += w; }
   }
+  // zona segura: el bot bueno se aparta del borde con margen; el lento solo reacciona cuando ya está fuera
+  const dc = Math.hypot(p.x, p.y), margin = skill === 'good' ? 130 : -10;
+  if (dc > S.zoneR - margin) { const k = Math.min(4, 1 + (dc - (S.zoneR - margin)) / 60); fx += (-p.x / dc) * k * 2; fy += (-p.y / dc) * k * 2; danger += 2; }
   // tangente para no quedar acorralado
   const m = Math.hypot(fx, fy);
   if (m > 0.05) { fx += (-fy / m) * 0.55 * state.dir * Math.min(1, m); fy += (fx / (m || 1)) * 0 + (fx / m) * 0.55 * state.dir * Math.min(1, m); }
   if (danger < 1.2) { // tranquilo: recoger gemas
     let bg = null, bd = 420 * 420;
-    for (const g of S.gems) { const d = (g.x - p.x) ** 2 + (g.y - p.y) ** 2; if (d < bd) { bd = d; bg = g; } }
+    for (const g of S.gems) { if (Math.hypot(g.x, g.y) > S.zoneR - 40) continue; const d = (g.x - p.x) ** 2 + (g.y - p.y) ** 2; if (d < bd) { bd = d; bg = g; } }
     if (bg) { const d = Math.sqrt(bd) || 1; fx += ((bg.x - p.x) / d) * 0.7; fy += ((bg.y - p.y) / d) * 0.7; }
     else if (S.enemies.length) { // acercarse a los enemigos para que las armas orbitales/pulso peguen
       let ne = null, nd = 1e12; for (const e of S.enemies) { const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2; if (d < nd) { nd = d; ne = e; } }
@@ -58,20 +61,21 @@ function play(seed, skill, policy) {
     st.t -= dt; if (st.t <= 0) { st.t = react; st.inp = botInput(S, skill, st); if (rng() < 0.03) st.dir *= -1; }
     E.step(S, dt, st.inp);
   }
-  return E.result(S);
+  const r = E.result(S); r.ev = S.ev.count; r.zoneT = S.zoneT; return r;
 }
 
-const N = Number(process.argv[2]) || 30, seed0 = Number(process.argv[3]) || 1;
+const N = Number(process.argv[2]) || 30, seed0 = Number(process.argv[3]) || 1, ONLY = process.argv[4]; // 4.º arg opcional: 'good' = solo el bot bueno con mejoras buenas (más rápido)
 const modes = [['bot bueno + mejoras buenas', 'good', 'smart'], ['bot lento + mejoras buenas', 'weak', 'smart'], ['bot bueno + mejoras al azar', 'good', 'random'], ['bot lento + mejoras al azar', 'weak', 'random']];
 const pad = (s, n) => String(s).padEnd(n);
 console.log(`${N} partidas por perfil · duración de las oleadas: ${C.TOTAL_WAVES_SEC}s + jefe\n`);
 console.log(pad('perfil', 32), pad('victorias', 11), pad('oleada media', 13), pad('nivel medio', 12), pad('bajas', 7), pad('tiempo', 8), 'Coinks medios (sin tope diario)');
 for (const [name, skill, policy] of modes) {
-  let wins = 0, wave = 0, lvl = 0, kills = 0, time = 0, coins = 0; const hist = {};
+  if (ONLY === 'good' && !(skill === 'good' && policy === 'smart')) continue;
+  let wins = 0, wave = 0, lvl = 0, kills = 0, time = 0, coins = 0, evs = 0, zt = 0, bad = 0; const hist = {};
   for (let i = 0; i < N; i++) {
     const r = play(seed0 + i, skill, policy);
     if (r.boss) wins++;
-    wave += r.wave; lvl += r.level; kills += r.kills; time += r.timeMs / 1000; coins += C.rewardFor(r); hist[r.wave] = (hist[r.wave] || 0) + 1;
+    evs += r.ev; zt += r.zoneT; if (r.level > 1 + Math.floor(r.kills / 2) + 2 || r.kills > C.spawnBudget(r.timeMs / 1000)) bad++; wave += r.wave; lvl += r.level; kills += r.kills; time += r.timeMs / 1000; coins += C.rewardFor(r); hist[r.wave] = (hist[r.wave] || 0) + 1;
   }
-  console.log(pad(name, 32), pad(`${Math.round((wins / N) * 100)}%`, 11), pad((wave / N).toFixed(2), 13), pad((lvl / N).toFixed(1), 12), pad(Math.round(kills / N), 7), pad(`${Math.round(time / N)}s`, 8), `${Math.round(coins / N)}   muertes por etapa: ${JSON.stringify(hist)}`);
+  console.log(pad(name, 32), pad(`${Math.round((wins / N) * 100)}%`, 11), pad((wave / N).toFixed(2), 13), pad((lvl / N).toFixed(1), 12), pad(Math.round(kills / N), 7), pad(`${Math.round(time / N)}s`, 8), `${Math.round(coins / N)}   [ev ${(evs / N).toFixed(1)} · fuera ${(zt / N).toFixed(1)}s · val.fallos ${bad}]  muertes por etapa: ${JSON.stringify(hist)}`);
 }
