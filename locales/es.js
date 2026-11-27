@@ -451,7 +451,7 @@ module.exports = {
     lose: "**{user}** perdió **{coinks} Coinks** en **{game}**.",
   },
   survivor: {
-    intro: "🐷 **Piggy Survivor** — tu enlace personal (válido 10 minutos, de un solo uso). **No lo compartas**.\n5 oleadas y un jefe final. Entrada de 150 Coinks en las partidas con recompensa (máx. 5 al día y tope diario de Coinks). Fuera de ese límite puedes jugar en modo práctica, gratis.",
+    intro: "🐷 **Piggy Survivor** — tu enlace personal (válido 10 minutos, de un solo uso). **No lo compartas**.\n5 oleadas y un jefe final. Entrada de {fee} Coinks en las partidas con recompensa (máx. {runs} al día y tope diario de {cap} Coinks). Fuera de ese límite puedes jugar en modo práctica, gratis.",
     button: "🚀 Jugar Piggy Survivor",
   },
   survivorLog: {

@@ -2,6 +2,7 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const { publicBaseUrl } = require('../../web/piggies');
 const { createLinkToken } = require('../../web/arcade/auth');
+const { LIMITS } = require('../../web/survivor/service');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -24,6 +25,6 @@ module.exports = {
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`${base}/survivor/enter?t=${token}${pid ? `&p=${pid}` : ''}`).setLabel(t('survivor.button')),
     );
-    return interaction.reply({ content: t('survivor.intro'), components: [row], flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: t('survivor.intro', { fee: LIMITS.entry.toLocaleString('es'), runs: LIMITS.dailyRuns, cap: LIMITS.dailyCap.toLocaleString('es') }), components: [row], flags: MessageFlags.Ephemeral });
   },
 };

@@ -444,7 +444,7 @@ module.exports = {
     lose: "**{user}** lost **{coinks} Coinks** at **{game}**.",
   },
   survivor: {
-    intro: "🐷 **Piggy Survivor** — your personal link (valid for 10 minutes, single use). **Don't share it**.\n5 waves and a final boss. Rewarded runs cost 150 Coinks to enter (max. 5 per day, plus a daily Coinks cap). Beyond that you can play practice mode for free.",
+    intro: "🐷 **Piggy Survivor** — your personal link (valid for 10 minutes, single use). **Don't share it**.\n5 waves and a final boss. Rewarded runs cost {fee} Coinks to enter (max. {runs} per day, daily cap of {cap} Coinks). Beyond that you can play practice mode for free.",
     button: "🚀 Play Piggy Survivor",
   },
   survivorLog: {
