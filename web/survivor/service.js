@@ -22,7 +22,7 @@ const LIMITS = {
 };
 
 class SurvivorError extends Error {
-  constructor(code, status = 400) { super(code); this.code = code; this.status = status; }
+  constructor(code, status = 400, extra = {}) { super(code); this.code = code; this.status = status; this.extra = extra; }
 }
 
 /** Día local "YYYY-MM-DD" en la zona horaria del leaderboard. */
@@ -97,6 +97,17 @@ function validate(raw, elapsedSec) {
   return { ok: true, clean: { cleared, wave, kills, boss: r.boss, timeMs, level } };
 }
 
+const SOFT_REASONS = new Set(['boss_too_fast', 'kills_over_budget', 'level_mismatch']);
+
+/** Devuelve la entrada de una partida rechazada por una cota (idempotente: mira el libro contable antes de pagar; reconcile reintenta). */
+async function refundEntry(run) {
+  try {
+    if (!(await Ledger.exists({ type: 'survivor_refund', reason: String(run._id) }))) await addCoinks(run.userId, run.fee, { type: 'survivor_refund', reason: String(run._id), guildId: run.guildId });
+  } catch (err) {
+    console.error('[survivor] no se pudo devolver la entrada (se reintentará solo)', run._id, err.message);
+  }
+}
+
 /** Abona la recompensa (idempotente: comprueba el libro contable antes de pagar; se reintenta desde reconcile). */
 async function settle(run) {
   if (!(run.status === 'done' && run.payout > 0 && !run.paid)) return run;
@@ -118,9 +129,13 @@ async function finish(user, raw) {
   const elapsed = (Date.now() - run.startedAt.getTime()) / 1000;
   const v = validate(raw, elapsed);
   if (!v.ok) {
-    await SurvivorRun.updateOne({ _id: run._id, open: true, status: 'active' }, { $set: { status: 'void', open: false, endedAt: new Date(), flagged: `invalid:${v.reason}` } });
-    console.warn(`[survivor] resultado descartado (${v.reason}) usuario ${user.id} tras ${elapsed.toFixed(0)}s`);
-    throw new SurvivorError('invalid', 422);
+    // Si el rechazo viene de una COTA del balance (puede ser un falso positivo nuestro, no un error del jugador) se devuelve la entrada y la partida
+    // no gasta el cupo diario. Con datos manipulados (forma, tiempo, oleadas) la entrada se pierde como siempre.
+    const soft = run.rewarded && run.fee > 0 && SOFT_REASONS.has(v.reason);
+    const voided = await SurvivorRun.findOneAndUpdate({ _id: run._id, open: true, status: 'active' }, { $set: { status: 'void', open: false, endedAt: new Date(), flagged: `invalid:${v.reason}`, refunded: soft } });
+    if (voided && soft) await refundEntry(voided);
+    console.warn(`[survivor] resultado descartado (${v.reason}${soft ? ', entrada devuelta' : ''}) usuario ${user.id} tras ${elapsed.toFixed(0)}s`);
+    throw new SurvivorError('invalid', 422, { refunded: !!soft });
   }
   const gross = run.rewarded ? C.rewardFor(v.clean) : 0;
   const { capLeft } = run.rewarded ? await today(user.id, run._id) : { capLeft: 0 };
@@ -146,6 +161,7 @@ async function reconcile() {
     const voided = await SurvivorRun.findOneAndUpdate({ _id: r._id, status: 'pending' }, { $set: { status: 'void', open: false, endedAt: new Date(), flagged: 'pending_timeout', refunded: !!debited } });
     if (voided && debited) await addCoinks(r.userId, r.fee, { type: 'survivor_refund', reason: String(r._id), guildId: r.guildId });
   }
+  for (const r of await SurvivorRun.find({ status: 'void', refunded: true, flagged: /^invalid:/, endedAt: { $lt: new Date(now - 30_000), $gt: new Date(now - 24 * 3600_000) } }).limit(50)) await refundEntry(r);
   await SurvivorRun.updateMany({ status: 'active', open: true, startedAt: { $lt: new Date(now - LIMITS.staleActiveMs) } }, { $set: { status: 'void', open: false, endedAt: new Date(), flagged: 'stale' } });
 }
 

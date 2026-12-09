@@ -23,21 +23,32 @@
     bat:    { name: 'Murciélago', hp: 4,  speed: 128, dmg: 6,  draw: 52,  r: 15, xp: 1, wobble: true },
     boar:   { name: 'Jabalí',    hp: 26,  speed: 62,  dmg: 12, draw: 84,  r: 27, xp: 4 },
     wizard: { name: 'Brujo',     hp: 14,  speed: 56,  dmg: 8,  draw: 70,  r: 21, xp: 3, ranged: { cd: 2.4, speed: 170, dmg: 8, keep: 280 } },
+    charger: { name: 'Jabalí Cargador', hp: 12, speed: 66, dmg: 11, draw: 70, r: 22, xp: 2, charge: { range: 360, tele: 0.55, dur: 0.5, speed: 380, cd: 3.2 } }, // avisa (parpadeo) y embiste en línea recta
     brute:  { name: 'Verraco Élite', hp: 150, speed: 64, dmg: 18, draw: 110, r: 36, xp: 20 },
   };
 
   // Oleadas (5) + etapa del jefe. rate = enemigos por segundo (rampa lineal r0 -> r1). bursts = anillos de enemigos alrededor del jugador.
   const WAVES_RAW = [
-    { id: 1, name: 'Claro del Bosque',     dur: 60, r0: 1.7, r1: 3.0, mix: [['rat', 1]], hp: 1.0, dmg: 1.0, spd: 1.0, bg: '#2c5a3a' },
-    { id: 2, name: 'Cueva de Murciélagos', dur: 65, r0: 2.6, r1: 4.4, mix: [['rat', 45], ['bat', 55]], hp: 1.35, dmg: 1.12, spd: 1.0, bg: '#3a3358' },
-    { id: 3, name: 'Pantano del Jabalí',   dur: 70, r0: 3.0, r1: 4.8, mix: [['rat', 30], ['bat', 20], ['boar', 50]], hp: 1.8, dmg: 1.25, spd: 1.02, bg: '#2f4a3f', bursts: [{ at: 22, n: 14, type: 'bat' }, { at: 48, n: 14, type: 'bat' }] },
-    { id: 4, name: 'Torre del Brujo',      dur: 75, r0: 3.4, r1: 5.2, mix: [['rat', 25], ['boar', 30], ['wizard', 30], ['bat', 15]], hp: 2.35, dmg: 1.4, spd: 1.04, elites: [{ at: 25, type: 'brute' }, { at: 55, type: 'brute' }], bursts: [{ at: 40, n: 16, type: 'rat' }], bg: '#4a3a2c' },
-    { id: 5, name: 'Noche Roja',           dur: 80, r0: 4.0, r1: 6.2, mix: [['rat', 25], ['bat', 20], ['boar', 25], ['wizard', 30]], hp: 3.0, dmg: 1.6, spd: 1.08, elites: [{ at: 20, type: 'brute' }, { at: 45, type: 'brute' }, { at: 68, type: 'brute' }], bursts: [{ at: 15, n: 18, type: 'bat' }, { at: 35, n: 18, type: 'rat' }, { at: 58, n: 20, type: 'bat' }], bg: '#4a2830' },
+    { id: 1, name: 'Claro del Bosque',     dur: 60, r0: 1.9, r1: 3.1, mix: [['rat', 80], ['bat', 20]], hp: 1.0, dmg: 1.0, spd: 1.0, bg: '#2c5a3a', bursts: [{ at: 34, n: 9, type: 'rat', shape: 'pincer' }, { at: 52, n: 8, type: 'bat' }] },
+    { id: 2, name: 'Cueva de Murciélagos', dur: 65, r0: 2.8, r1: 4.5, mix: [['rat', 35], ['bat', 50], ['charger', 15]], hp: 1.69, dmg: 1.12, spd: 1.0, bg: '#3a3358', bursts: [{ at: 20, n: 12, type: 'bat' }, { at: 46, n: 9, type: 'charger', shape: 'line' }] },
+    { id: 3, name: 'Pantano del Jabalí',   dur: 70, r0: 3.4, r1: 5.0, mix: [['rat', 25], ['bat', 15], ['boar', 40], ['charger', 20]], hp: 2.25, dmg: 1.25, spd: 1.02, elites: [{ at: 38, type: 'brute' }], bursts: [{ at: 14, n: 14, type: 'bat' }, { at: 32, n: 16, type: 'rat', shape: 'pincer' }, { at: 56, n: 12, type: 'boar', shape: 'line' }], bg: '#2f4a3f' },
+    { id: 4, name: 'Torre del Brujo',      dur: 75, r0: 3.8, r1: 5.4, mix: [['rat', 20], ['boar', 25], ['wizard', 30], ['bat', 10], ['charger', 15]], hp: 2.94, dmg: 1.4, spd: 1.04, elites: [{ at: 22, type: 'brute' }, { at: 55, type: 'brute' }], bursts: [{ at: 12, n: 16, type: 'rat' }, { at: 40, n: 18, type: 'rat', shape: 'pincer' }, { at: 66, n: 14, type: 'charger', shape: 'line' }], bg: '#4a3a2c' },
+    { id: 5, name: 'Noche Roja',           dur: 80, r0: 4.4, r1: 6.4, mix: [['rat', 20], ['bat', 20], ['boar', 20], ['wizard', 25], ['charger', 15]], hp: 3.75, dmg: 1.6, spd: 1.08, elites: [{ at: 16, type: 'brute' }, { at: 40, type: 'brute' }, { at: 64, type: 'brute' }], bursts: [{ at: 10, n: 18, type: 'bat' }, { at: 28, n: 18, type: 'rat', shape: 'pincer' }, { at: 48, n: 20, type: 'bat' }, { at: 70, n: 16, type: 'charger', shape: 'line' }], bg: '#4a2830' },
   ];
+
   const BOSS_STAGE = { name: 'Guarida del Gran Verraco', rate: 1.6 * PACE.spawn, mix: [['rat', 60], ['bat', 40]], hp: 3.0, dmg: 1.6, spd: 1.08, bg: '#3a1820' };
   // La frecuencia de aparición se escala aquí (PACE.spawn) y spawnBudget() la hereda: la validación anti-trampas sigue cuadrando.
   const WAVES = WAVES_RAW.map((w) => ({ ...w, r0: w.r0 * PACE.spawn, r1: w.r1 * PACE.spawn }));
-  const BOSS = { name: 'Gran Verraco', hp: 3400, draw: 240, r: 82, speed: 52, contact: 22, xp: 0, summon: { every: 7, n: 5, type: 'rat' } };
+  const BOSS = { name: 'Gran Verraco', hp: 4200, draw: 240, r: 82, speed: 52, contact: 22, xp: 0, summon: { every: 7, n: 5, type: 'rat' } };
+
+  // Picos de presión: cada `every` s de oleada la frecuencia de aparición sube `mul` veces durante `dur` s (calma -> pico -> calma).
+  const SURGE = { every: 20, from: 13, dur: 7, mul: 1.7, bound: 1.25 }; // bound: factor con el que spawnBudget() acota el extra
+  const surgeOn = (waveT) => waveT % SURGE.every >= SURGE.from && waveT % SURGE.every < SURGE.from + SURGE.dur;
+
+  // Cofres (los sueltan los élites y el jefe al cambiar de fase): al tocarlos eliges una mejora gratis. Barriles: se rompen a golpes y sueltan algo.
+  const CHEST = { life: 28, r: 30, draw: 54 };
+  const BARREL = { first: [14, 22], gap: [14, 24], max: 3, hp: 22, r: 26, draw: 50, near: [230, 430], life: 40, explode: { r: 120, dmg: 38 }, gem: { n: 9, v: 3 }, heal: 22,
+    drops: [['gems', 38], ['heal', 20], ['bomb', 24], ['magnet', 18]] };
 
   const MAX_ALIVE = 230; // tope de enemigos vivos en pantalla (rendimiento): lo que sobra se pospone, no se acumula
   const WAVE_HEAL = 22; // curación al superar una oleada
@@ -47,10 +58,10 @@
 
   // ---------------- Armas y mejoras (5 niveles cada una) ----------------
   const WEAPONS = {
-    acorn:     { icon: '🌰', kind: 'proj',  dmg: [6, 6, 7, 8, 10],   cd: [0.62, 0.56, 0.52, 0.46, 0.38], n: [1, 2, 2, 3, 4], pierce: [0, 1, 1, 2, 3], speed: 440, life: 1.3 },
+    acorn:     { icon: '🌰', kind: 'proj',  dmg: [6, 6, 7, 8, 10],   cd: [0.62, 0.56, 0.52, 0.46, 0.38], n: [1, 2, 2, 3, 4], pierce: [0, 1, 1, 2, 3], bounce: [0, 0, 1, 1, 2], speed: 440, life: 1.3 }, // bounce: rebotes a otro enemigo cuando la bellota deja de perforar
     horseshoe: { icon: '🧲', kind: 'orbit', dmg: [5, 5, 7, 7, 9],   n: [1, 2, 2, 3, 3], rps: [2.5, 2.7, 3.0, 3.2, 3.5], hit: 0.45 },
     ham:       { icon: '🍖', kind: 'orbit', dmg: [6, 6, 8, 9, 11],  n: [1, 2, 2, 3, 4], rps: [-1.9, -2.0, -2.2, -2.4, -2.6], hit: 0.5 },
-    snort:     { icon: '💨', kind: 'pulse', dmg: [8, 10, 12, 15, 20], cd: [3.4, 3.0, 2.7, 2.4, 2.0], radius: [115, 130, 145, 165, 190], knock: 70 },
+    snort:     { icon: '💨', kind: 'pulse', dmg: [8, 10, 12, 15, 20], cd: [3.4, 3.0, 2.7, 2.4, 2.0], radius: [115, 130, 145, 165, 190], knock: 70, ring: { needAcorn: 2, needSnort: 3, n: 8, dmgMul: 0.55 } }, // sinergia: con bellota >=2 y resoplido >=3, cada onda lanza un anillo de bellotas
   };
   const PASSIVES = {
     speed:  { icon: '👟', per: 0.08 },  // +8 % velocidad
@@ -59,6 +70,7 @@
     magnet: { icon: '🧿', per: 0.35 },  // +35 % radio del imán
     vigor:  { icon: '❤️', per: 25 },    // +25 vida máx. (y cura 25)
     regen:  { icon: '🌿', per: 0.55 },  // +0.55 vida/s
+    boom:   { icon: '💥', per: 0.1, radius: 85, dmg: 9, chain: 14 }, // 10 % por nivel de que un enemigo muerto explote (explosiones en cadena, máx. `chain` por golpe)
   };
   const MAX_LEVEL = 5;
 
@@ -116,14 +128,14 @@
   // ---------------- Validación (servidor) ----------------
   const waveEnd = (i) => WAVES.slice(0, i + 1).reduce((s, w) => s + w.dur, 0); // segundos de juego hasta terminar la oleada i (0-based)
   const TOTAL_WAVES_SEC = waveEnd(WAVES.length - 1);
-  const BOSS_MIN_SEC = 30; // el jefe no puede morir en menos de esto (vida enorme y fase 3)
+  const BOSS_MIN_SEC = 8; // cota inferior del combate contra el jefe. v7.21: antes 30 s y rechazaba victorias legítimas (con armas al máximo el jefe cae en ~24 s)
 
   /** Máximo de enemigos que pueden haber APARECIDO tras `t` segundos de juego (cota superior de las bajas). */
   function spawnBudget(t) {
     let total = 0, start = 0;
     for (const w of WAVES) {
       const d = Math.min(Math.max(t - start, 0), w.dur);
-      total += w.r0 * d + ((w.r1 - w.r0) * d * d) / (2 * w.dur);
+      total += (w.r0 * d + ((w.r1 - w.r0) * d * d) / (2 * w.dur)) * SURGE.bound;
       for (const b of w.bursts || []) if (d >= b.at) total += b.n;
       for (const e of w.elites || []) if (d >= e.at) total += 1;
       start += w.dur;
@@ -145,5 +157,5 @@
     return c;
   }
 
-  return { VIEW, PLAYER, ORBIT, PROJ, GEM, ENEMIES, WAVES, BOSS_STAGE, BOSS, BOSS_PHASES, MAX_ALIVE, WAVE_HEAL, xpNeed, WEAPONS, PASSIVES, MAX_LEVEL, PACE, ZONE, zoneRadius, zoneDps, EVENTS, REWARD, waveEnd, TOTAL_WAVES_SEC, BOSS_MIN_SEC, spawnBudget, rewardFor };
+  return { VIEW, PLAYER, ORBIT, PROJ, GEM, ENEMIES, WAVES, BOSS_STAGE, BOSS, BOSS_PHASES, MAX_ALIVE, WAVE_HEAL, xpNeed, WEAPONS, PASSIVES, MAX_LEVEL, SURGE, surgeOn, CHEST, BARREL, PACE, ZONE, zoneRadius, zoneDps, EVENTS, REWARD, waveEnd, TOTAL_WAVES_SEC, BOSS_MIN_SEC, spawnBudget, rewardFor };
 });

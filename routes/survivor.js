@@ -37,7 +37,7 @@ const wrap = (fn) => async (req, res) => {
   try {
     res.json({ ok: true, ...(await fn(req)) });
   } catch (err) {
-    if (err instanceof svc.SurvivorError) return res.status(err.status).json({ error: err.code });
+    if (err instanceof svc.SurvivorError) return res.status(err.status).json({ error: err.code, ...(err.extra || {}) });
     console.error('[survivor]', err);
     res.status(500).json({ error: 'server' });
   }

@@ -471,3 +471,12 @@ npm start
 - **Zona segura** (`ZONE`): círculo que baja de 1050 a 880/760/650/560/490 px a lo largo de las 5 oleadas y a 450 en el jefe. Fuera: tick cada 0,5 s (6/8/10/12/14/16 vida por segundo según la etapa, sin invulnerabilidad). Se ve el borde punteado, el exterior en rojo, un aviso y una flecha hacia el centro.
 - **Eventos** (`EVENTS`): uno cada ~38 s (el primero a los 25-35 s), siempre con aviso y barra de tiempo. Buenos: Frenesí, Imán gigante, Lluvia de curación, Escudo, Doble XP. Malos: Emboscada (con hueco libre y 1,5 s de aviso), Gravedad pesada, Niebla, Enemigos enfurecidos. Nunca dos malos seguidos, ninguno con menos del 40 % de vida y en el jefe solo salen buenos.
 - **Balance:** `npm run survivor:sim 60 1 good` (el 3.er/4.º argumento son semilla y perfil). El bot bueno gana entre ~18 % (100 partidas) y ~33 % (otro lote de 40) según la semilla: en la línea de antes de la v7.20 (~20 %).
+
+### v7.21 — Survivor: corrección de la victoria sobre el jefe + más caos
+- **Bug corregido:** el servidor rechazaba victorias legítimas con `boss_too_fast`. `BOSS_MIN_SEC` valía 30 s, pero con armas altas el Gran Verraco cae en ~20-25 s. Ahora es 8 s (`public/survivor/config.js`). Reproducido con el motor real: 9 de 28 victorias rechazadas antes; 57 de 57 aceptadas ahora.
+- **Red de seguridad** (`web/survivor/service.js`): si el rechazo viene de una cota del balance (`boss_too_fast`, `kills_over_budget`, `level_mismatch`) la entrada se devuelve (`survivor_refund`, idempotente, con reintento en `reconcile`) y la partida no gasta el cupo diario. Con datos manipulados (forma, tiempo, oleadas) se pierde la entrada como siempre. La web avisa del reembolso.
+- **Ritmo:** picos de presión cada 20 s (x1,7 de aparición durante 7 s), ráfagas en pinza y estampida, nuevo Jabalí Cargador (aviso rojo y embestida), menos rampa al inicio y más vida en las oleadas 2-5 (x1,25) y en el jefe (4.200).
+- **Sorpresas:** cofres (los sueltan los élites y el jefe al cambiar de fase; mejora gratis), barriles que sueltan gemas, curación, bomba o imán, pasiva Explosivo (explosiones en cadena), bellotas que rebotan y, con bellota nv2 + resoplido nv3, anillo de bellotas en cada onda.
+- **Sensaciones:** sacudida de cámara (golpes, jefe, explosiones), destellos de color, onda de nivel, pulso al cerrarse la zona, borde de zona que se calienta con la oleada, flechas hacia los cofres.
+- **Balance:** `npm run survivor:sim 40 700` -> bot bueno ≈ 28 % de victorias; ninguna partida del bot falla la validación.
+

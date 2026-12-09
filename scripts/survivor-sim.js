@@ -5,7 +5,7 @@
 const C = require('../public/survivor/config.js');
 const E = require('../public/survivor/engine.js');
 
-const PRIORITY = { acorn: 9, horseshoe: 8.5, ham: 7, snort: 6.5, might: 7.5, haste: 7.2, vigor: 6.8, speed: 6, regen: 5.5, magnet: 4.5, heal: 2 };
+const PRIORITY = { acorn: 9, horseshoe: 8.5, ham: 7, snort: 6.5, might: 7.5, haste: 7.2, vigor: 6.8, speed: 6, regen: 5.5, magnet: 4.5, heal: 2, boom: 7.4 };
 function choosePolicy(S, mode, rng) {
   if (mode === 'random') return Math.floor(rng() * 3);
   let best = 0, bs = -1;
@@ -38,6 +38,10 @@ function botInput(S, skill, state) {
   // tangente para no quedar acorralado
   const m = Math.hypot(fx, fy);
   if (m > 0.05) { fx += (-fy / m) * 0.55 * state.dir * Math.min(1, m); fy += (fx / (m || 1)) * 0 + (fx / m) * 0.55 * state.dir * Math.min(1, m); }
+  if (S.chests.length && danger < 3) { // cofres: el bot los recoge si no hay demasiado peligro
+    let bc = null, bd = 700 * 700; for (const c of S.chests) { if (Math.hypot(c.x, c.y) > S.zoneR - 20) continue; const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2; if (d < bd) { bd = d; bc = c; } }
+    if (bc) { const d = Math.sqrt(bd) || 1; fx += ((bc.x - p.x) / d) * 1.4; fy += ((bc.y - p.y) / d) * 1.4; }
+  }
   if (danger < 1.2) { // tranquilo: recoger gemas
     let bg = null, bd = 420 * 420;
     for (const g of S.gems) { if (Math.hypot(g.x, g.y) > S.zoneR - 40) continue; const d = (g.x - p.x) ** 2 + (g.y - p.y) ** 2; if (d < bd) { bd = d; bg = g; } }
