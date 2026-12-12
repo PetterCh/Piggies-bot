@@ -446,7 +446,7 @@ npm start
 ## v7.18 — Piggy Survivor
 
 - **Qué es:** minijuego de supervivencia estilo Vampire Survivors en la web (`/survivor/`). Comando `/survivor [piggie]` (enlace personal firmado, igual que `/arcade`) y botón Link en `/arcade-panel`. 5 oleadas + jefe final (Gran Verraco, 3 fases), 4 armas (maíz, herraduras y jamón orbitales, resoplido), 6 mejoras pasivas, cartas de 3 opciones al subir de nivel, teclado (WASD/flechas) y joystick táctil (horizontal y vertical).
-- **Recompensas (Coinks)**, calculadas en el servidor: por oleada superada 250/350/500/700/900, 1 por baja (máx. 1.300) y 6.000 por derrotar al jefe. Victoria completa ≈ 9.900. Entrada 1.000 Coinks, 5 partidas con recompensa al día y tope diario de 50.000 (`SURVIVOR_ENTRY`, `SURVIVOR_DAILY_RUNS`, `SURVIVOR_DAILY_CAP`).
+- **Recompensas (Coinks)**, calculadas en el servidor: por oleada superada 250/350/500/700/900, 1 por baja (máx. 1.300) y 6.000 por derrotar al jefe. Victoria completa ≈ 9.900. Entrada 1.000 Coinks, 3 partidas con recompensa al día y tope diario de 30.000 (`SURVIVOR_ENTRY`, `SURVIVOR_DAILY_RUNS`, `SURVIVOR_DAILY_CAP`).
 - **Leaderboard mensual:** se paga con `addCoinks` (tipo `survivor_win`), la misma ruta que usan las expediciones: suma a `coinks` y a `monthlyCoinks`. La entrada y los reembolsos no cuentan.
 - **Anti-trampas:** el servidor registra el inicio (`SurvivorRun`) y al terminar valida tiempo (no puede superar el tiempo real), oleadas (la oleada N exige haber jugado su duración), bajas (presupuesto máximo de enemigos generados) y tiempo mínimo del jefe. Un resultado solo se acepta una vez y el pago es idempotente.
 - **Logs:** aviso en el canal de `/set-logs-channel` al derrotar al jefe o cuando la recompensa llega a `SURVIVOR_LOG_MIN`.
@@ -458,7 +458,7 @@ npm start
 - **Comando:** `/survivor [piggie:ID]` (ejecuta `npm run deploy`). Entrega un enlace personal firmado (misma seguridad que el Arcade) a `/survivor/`. El panel de `/arcade-panel` ahora tiene también un botón Link a Piggy Survivor.
 - **Juego:** 5 oleadas (Claro, Cueva de Murciélagos, Pantano del Jabalí, Torre del Brujo, Noche Roja) + Gran Verraco (3 fases: anillos de balas, embestidas con aviso, espirales e invocaciones). Armas: Bellota (proyectil), Herradura y Jamón (orbitales), Bufido (onda); mejoras de velocidad, daño, cadencia, imán, vida y regeneración. Cartas de mejora al subir de nivel (1-2-3 o toque). WASD/flechas o joystick flotante táctil; lienzo horizontal y vertical.
 - **Sprites:** `public/piggies/survivor/` (ver el README de esa carpeta). Todo es opcional: sin PNG se dibujan respaldos limpios.
-- **Economía** (`public/survivor/config.js`, `REWARD`): oleadas 250/350/500/700/900, 1 por baja (máx. 1,300), jefe +6,000 (victoria completa ≈ 9,900). Entrada 1,000 Coinks, máx. 5 partidas con recompensa al día, tope diario 50,000. Preset moderado (~25k/día) en los comentarios de `config.js`.
+- **Economía** (`public/survivor/config.js`, `REWARD`): oleadas 250/350/500/700/900, 1 por baja (máx. 1,300), jefe +6,000 (victoria completa ≈ 9,900). Entrada 1,000 Coinks, máx. 3 partidas con recompensa al día, tope diario 30,000. Preset moderado (~25k/día) en los comentarios de `config.js`.
 - **Leaderboard:** el premio se abona con `addCoinks(type 'survivor_win')`, la misma vía que el resto; cuenta en `monthlyCoinks` y queda en el Ledger. La entrada (`survivor_entry`) es un gasto normal.
 - **Anti-trampas:** `/start` registra la hora del servidor y cobra la entrada; `/finish` valida el tiempo (no puede superar al real), el tiempo mínimo por oleada y por jefe, el máximo de bajas posible según el balance y el formato. El premio lo calcula el servidor, solo se paga una vez (idempotente) y `reconcile` reintenta pagos y reembolsos. Resultados imposibles se descartan.
 - **Logs:** en el canal de `/set-logs-channel` si derrotó al jefe o ganó ≥ `SURVIVOR_LOG_MIN` (400).
@@ -479,4 +479,20 @@ npm start
 - **Sorpresas:** cofres (los sueltan los élites y el jefe al cambiar de fase; mejora gratis), barriles que sueltan gemas, curación, bomba o imán, pasiva Explosivo (explosiones en cadena), bellotas que rebotan y, con bellota nv2 + resoplido nv3, anillo de bellotas en cada onda.
 - **Sensaciones:** sacudida de cámara (golpes, jefe, explosiones), destellos de color, onda de nivel, pulso al cerrarse la zona, borde de zona que se calienta con la oleada, flechas hacia los cofres.
 - **Balance:** `npm run survivor:sim 40 700` -> bot bueno ≈ 28 % de victorias; ninguna partida del bot falla la validación.
+
+### v7.22 — Survivor a 3 intentos al día + tienda rotativa con 4 boosts nuevos
+- **Survivor:** `REWARD.dailyRuns` pasa de 5 a 3 (`public/survivor/config.js`; la web, `/survivor` y los textos leen ese valor, no hay números sueltos). El tope diario baja a 30.000 (3 victorias completas ≈ 29.700). `SURVIVOR_DAILY_RUNS` y `SURVIVOR_DAILY_CAP` siguen pudiendo sobrescribirlo desde Railway.
+- **Tienda de Expedición:** cada rotación de 24 h vende ahora **3 de 6 boosts** con cargas (antes siempre x2 y Suerte); al menos 2 de los 3 son nuevos respecto al día anterior. Siguen 1 por persona y rotación, stock 5, máximo 20 cargas por tipo y 1 carga gastada por expedición completada. Todo en `data/boosts.js`.
+
+| Boost | Efecto | Precio por carga | Para quién es rentable (EV por carga, `npm run boost:ev`) |
+|---|---|---|---|
+| 💰 Doble Botín | +100 % Coinks (extra máx. 1.500) | 550 / 500 | Ruinas+ con equipo (+12 … +71 %) |
+| 🍀 Suerte | +15 % suerte y +15 % de drops | 700 / 630 | Abismo/Trono con equipo (+28 … +105 %) |
+| 🛡️ Escudo de Ruta (nuevo) | +10 pts de supervivencia (techo de zona) y el jefe no puede robar | 1.000 / 900 | Trono (+19 … +47 %); en Abismo solo sin equipo |
+| 🎲 Apuesta del Cerdito (nuevo) | -10 pts de supervivencia, +200 % Coinks (extra máx. 4.000) | 900 / 810 | Ruinas/Abismo con equipo (+5 … +52 %); con mala supervivencia pierde |
+| 🔩 Remache de Taller (nuevo) | El objeto exclusivo que más cuesta por uso no gasta uso | 1.000 / 925 | Con equipo de tienda: vale 1.150 (épico) o 1.575 (legendario) |
+| 🎰 Jackpot (nuevo) | 15 % de premio gordo: +300 % Coinks (extra máx. 4.500) | 300 / 275 | Abismo/Trono con equipo (+4 … +42 %), mucha varianza |
+
+- **Por qué no rompe la economía:** los extras se SUMAN (no se encadenan) y el total sigue limitado por `MAX_COINKS_PER_EXPEDITION` (35.000). Ningún boost es rentable en Bosque/Cueva/Volcán, así que las expediciones bajas siguen siendo la base y las altas siguen necesitando equipo. El Remache solo protege UN objeto. Las cargas están limitadas por rotación (máx. 1 pack por persona y boost).
+- **Archivos:** `services/expeditions.js` (aplica los efectos al resolver), `models/User.js` (4 contadores nuevos en `piggy.boosts`), `services/expShop.js` (rotación de 3 tipos), `services/boosts.js`, `locales/*`, `scripts/boost-ev.js`.
 

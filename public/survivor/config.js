@@ -112,17 +112,17 @@
   // ---------------- Recompensas (Coinks) — calculadas en el SERVIDOR ----------------
   // ===== ECONOMÍA DE PIGGY SURVIVOR (único sitio donde se cambian los premios) =====
   // Victoria completa (5 oleadas + ~1.200 bajas + jefe) = 2.700 + 1.200 + 6.000 ≈ 9.900 Coinks.
-  // 5 victorias seguidas ≈ 50.000 (= tope diario). Morir en la oleada 4 paga ~1.700 + bajas.
+  // 3 victorias seguidas ≈ 29.700 (≈ tope diario). Morir en la oleada 4 paga ~1.700 + bajas.
   // Presets (cambia solo estos números):
-  //   MODERADO ~20-25k/día: perWave [120,170,240,330,440], perKill 0.5, killCap 650, boss 3000, entry 500, dailyCap 25000
-  //   ACTUAL   ~50k/día  : el de abajo
+  //   MODERADO ~20-25k/día: perWave [120,170,240,330,440], perKill 0.5, killCap 650, boss 3000, entry 500, dailyCap 15000, dailyRuns 3
+  //   ACTUAL   ~30k/día máx. con 3 partidas: el de abajo
   const REWARD = {
     perWave: [250, 350, 500, 700, 900], // por oleada superada (acumulable): total 2.700
     perKill: 1.0, killCap: 1300,        // 1 por baja, máx. 1.300 por partida (premia el rendimiento)
     boss: 6000,                         // derrotar al Gran Verraco (~60 % de una victoria)
     entry: 1000,                        // coste de entrada (solo en partidas con recompensa)
-    dailyRuns: 5,                       // partidas con recompensa por día
-    dailyCap: 50000,                    // Coinks máximos por día desde Piggy Survivor
+    dailyRuns: 3,                       // partidas con recompensa por día (v7.22: antes 5)
+    dailyCap: 30000,                    // Coinks máximos por día desde Piggy Survivor (3 victorias completas ≈ 29.700)
   };
 
   // ---------------- Validación (servidor) ----------------

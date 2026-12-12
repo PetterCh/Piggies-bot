@@ -1,5 +1,5 @@
 // Tienda de Expedición rotativa (v7.14): SOLO objetos épicos y legendarios, con stock muy limitado. Épicos cada 12 h; legendarios cada 24 h.
-// v7.17: junto a los legendarios (nivel 'slow', 24 h) rotan 2 BOOSTS con cargas (x2 Coinks y Suerte): ver data/boosts.js.
+// v7.17: junto a los legendarios (nivel 'slow', 24 h) rotan BOOSTS con cargas. v7.22: son 3 de 6 tipos (x2, suerte, escudo, apuesta, remache, jackpot): ver data/boosts.js.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const ExpShopRotation = require('../models/ExpShopRotation');
 const GuildConfig = require('../models/GuildConfig');
@@ -14,7 +14,7 @@ const { askConfirmation } = require('../utils/confirm');
 const { logPurchase } = require('./purchaseLog');
 const { shuffle, sleep, fmt } = require('../utils/helpers');
 const config = require('../config');
-const { KINDS, PACKS, STOCK: BOOST_STOCK, MAX_CHARGES, isBoost, KIND_IDS } = require('../data/boosts');
+const { KINDS, PACKS, STOCK: BOOST_STOCK, MAX_CHARGES, BOOSTS_PER_ROTATION, isBoost, KIND_IDS } = require('../data/boosts');
 const { chargesOf, kindDesc } = require('./boosts');
 const BOOST_IDS = Object.keys(PACKS);
 
@@ -44,9 +44,13 @@ function pickItems(tier, prevIds = []) {
   return out;
 }
 
-/** Un pack de CADA tipo de boost por rotación; el tamaño (S/L) se sortea y evita repetir el del día anterior si hay alternativa. */
+/** BOOSTS_PER_ROTATION tipos de boost distintos por rotación (v7.22: de los 6 tipos); al menos 2 de los 3 son nuevos respecto al día anterior. El tamaño (S/L) se sortea. */
 function pickBoosts(prevIds = []) {
-  return KIND_IDS.map((kind) => {
+  const prevKinds = new Set(prevIds.filter(isBoost).map((id) => PACKS[id].kind));
+  // Al menos BOOSTS_PER_ROTATION-1 tipos son nuevos respecto a ayer (variedad) y el resto sale al azar entre los demás: no es un simple "intercambio de mitades".
+  const fresh = shuffle(KIND_IDS.filter((k) => !prevKinds.has(k)));
+  const kinds = [...fresh.slice(0, BOOSTS_PER_ROTATION - 1), ...shuffle([...fresh.slice(BOOSTS_PER_ROTATION - 1), ...KIND_IDS.filter((k) => prevKinds.has(k))])].slice(0, BOOSTS_PER_ROTATION);
+  return kinds.map((kind) => {
     const pool = BOOST_IDS.filter((id) => PACKS[id].kind === kind);
     const id = [...shuffle(pool.filter((x) => !prevIds.includes(x))), ...shuffle(pool.filter((x) => prevIds.includes(x)))][0];
     return { itemId: id, price: PACKS[id].price, stock: BOOST_STOCK, total: BOOST_STOCK };
@@ -63,11 +67,12 @@ function buildHeader(L, rots) {
   return { embeds: [embed], files };
 }
 
+const BOOST_COLOR = { double: 0xf1c40f, luck: 0x2ecc71, shield: 0x3498db, gamble: 0xe74c3c, mend: 0x95a5a6, jackpot: 0x9b59b6 };
 function buildBoostCard(L, rot, it) {
   const pack = PACKS[it.itemId];
   const kind = KINDS[pack.kind];
   const soldOut = it.stock <= 0;
-  const embed = new EmbedBuilder().setColor(soldOut ? 0x7f8c8d : pack.kind === 'double' ? 0xf1c40f : 0x2ecc71)
+  const embed = new EmbedBuilder().setColor(soldOut ? 0x7f8c8d : BOOST_COLOR[pack.kind] || 0x2ecc71)
     .setTitle(`${kind.emoji} ${t(L, `boost.${pack.kind}.name`)} ×${pack.charges}`)
     .setDescription(`${t(L, 'expShop.boostTag')}\n${kindDesc(L, pack.kind)}`)
     .addFields(

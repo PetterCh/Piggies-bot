@@ -31,6 +31,10 @@ const userSchema = new mongoose.Schema(
       boosts: {
         double: { type: Number, default: 0, min: 0 }, // x2 Coinks
         luck: { type: Number, default: 0, min: 0 }, // mejor loot
+        shield: { type: Number, default: 0, min: 0 }, // v7.22: +supervivencia y sin emboscada del jefe
+        gamble: { type: Number, default: 0, min: 0 }, // v7.22: -supervivencia, +50 % Coinks
+        mend: { type: Number, default: 0, min: 0 }, // v7.22: un objeto exclusivo no gasta uso
+        jackpot: { type: Number, default: 0, min: 0 }, // v7.22: 12 % de premio gordo
       },
       stats: {
         expeditions: { type: Number, default: 0 },

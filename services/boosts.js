@@ -6,7 +6,13 @@ const { t } = require('../utils/i18n');
 const chargesOf = (user) => Object.fromEntries(KIND_IDS.map((k) => [k, Math.max(0, Number(user?.piggy?.boosts?.[k]) || 0)]));
 
 /** Descripción del efecto de un tipo, con sus números reales. */
-const kindDesc = (L, kind) => t(L, `boost.${kind}.desc`, { mult: KINDS[kind].mult, max: (KINDS[kind].maxExtra || 0).toLocaleString('en-US'), drop: Math.round((KINDS[kind].dropBonus || 0) * 100), rarity: Math.round(((KINDS[kind].rarityMult || 1) - 1) * 100) });
+const kindDesc = (L, kind) => {
+  const k = KINDS[kind];
+  return t(L, `boost.${kind}.desc`, {
+    mult: k.mult, max: (k.maxExtra || 0).toLocaleString('en-US'), drop: Math.round((k.dropBonus || 0) * 100), rarity: Math.round(((k.rarityMult || 1) - 1) * 100),
+    pts: Math.round(Math.abs(k.survival || 0) * 100), extra: Math.round(((k.mult || 1) - 1) * 100), chance: Math.round((k.chance || 0) * 100),
+  });
+};
 
 /** Líneas "💰 Doble Botín: 4 cargas" solo de los boosts que el usuario tiene (vacío si no tiene ninguno). */
 function activeLines(L, charges) {
