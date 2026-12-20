@@ -163,7 +163,7 @@
       <div>${why}</div>
       <div class="row">${chip(TX.perWave, r.perWave.join(' · '))}${chip(TX.perKill, `${r.perKill} (max ${r.killCap})`)}${chip(TX.boss, '+' + fmt(r.boss))}</div>
       <p>${TX.howto}</p><p>${TX.zoneNote} ${TX.evHow}</p>
-      <button class="main" id="goBtn">${TX.start}</button> <a class="main alt" href="/arcade/">${TX.back}</a>`);
+      <button class="main" id="goBtn">${TX.start}</button> ${window.top !== window ? '' : `<a class="main alt" href="/app/?tab=arcade">${TX.back}</a>`}`);
     $('goBtn').onclick = beginRun;
   }
 

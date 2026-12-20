@@ -17,11 +17,11 @@ router.get('/arcade/enter', enterLimit, (req, res) => {
   if (!link) return page(res, 400, 'Enlace inválido o caducado. Usa <b>/arcade</b> otra vez en Discord.', 'Invalid or expired link. Use <b>/arcade</b> again on Discord.');
   const existing = auth.sessionFrom(req);
   if (!auth.markUsed(link.j, link.exp)) {
-    if (existing && existing.u === link.u) return res.redirect(302, '/arcade/'); // doble clic con la sesión ya abierta
+    if (existing && existing.u === link.u) return res.redirect(302, '/app/?tab=arcade'); // doble clic con la sesión ya abierta (ahora dentro de la mini app)
     return page(res, 400, 'Este enlace ya se usó. Pide uno nuevo con <b>/arcade</b>.', 'This link was already used. Get a new one with <b>/arcade</b>.');
   }
   res.setHeader('Set-Cookie', auth.sessionCookie(auth.createSessionToken(link), req));
-  return res.redirect(302, '/arcade/');
+  return res.redirect(302, '/app/?tab=arcade');
 });
 
 // ---- API ----

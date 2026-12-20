@@ -496,3 +496,10 @@ npm start
 - **Por qué no rompe la economía:** los extras se SUMAN (no se encadenan) y el total sigue limitado por `MAX_COINKS_PER_EXPEDITION` (35.000). Ningún boost es rentable en Bosque/Cueva/Volcán, así que las expediciones bajas siguen siendo la base y las altas siguen necesitando equipo. El Remache solo protege UN objeto. Las cargas están limitadas por rotación (máx. 1 pack por persona y boost).
 - **Archivos:** `services/expeditions.js` (aplica los efectos al resolver), `models/User.js` (4 contadores nuevos en `piggy.boosts`), `services/expShop.js` (rotación de 3 tipos), `services/boosts.js`, `locales/*`, `scripts/boost-ev.js`.
 
+
+### v7.23 — Mini app unificada (/app): Arcade · Survivor · Piggy Whales
+
+- **/app/** reúne en una sola web con pestañas el Arcade (Crash, Buscaminas, ranking), Piggy Survivor y el ranking de Piggy Whales. Cada pestaña muestra una descripción antes de jugar. Arcade y Survivor se cargan tal cual (iframes de `/arcade/` y `/survivor/`), así que conservan su validación, la sesión (enlace de 1 hora, cookie de 3 h) y las 3 partidas diarias de Survivor.
+- **Whales (solo lectura):** `GET /api/whales?page=&size=` usa `computeTop`/`myRank` de `services/leaderboard.js` (misma fuente, mismas exclusiones y filtro de miembros del servidor que Discord). Top 100 paginado de 10 en 10, caché de 60 s. No toca el cálculo ni la publicación del panel de Discord.
+- **Alias:** `/arcade/enter`, `/survivor/enter` (con `?p=`) siguen válidos y ahora redirigen a `/app/?tab=...`; `/arcade/` y `/survivor/` abiertos como página completa redirigen a `/app/`. Los comandos y avisos de Discord no cambian (los enlaces de `/arcade` y `/survivor` siguen funcionando).
+- Sin variables nuevas: respeta `WEB_ENABLED`, `ARCADE_ENABLED` y `SURVIVOR_ENABLED`.

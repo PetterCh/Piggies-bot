@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Piggy App</title><meta name="robots" content="noindex">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="app.css">
+</head><body>
+<header id="top">
+  <div class="who"><img id="avatar" alt="" hidden><span id="uname">…</span></div>
+  <nav id="tabs" role="tablist"></nav>
+</header>
+<main id="view">
+  <section id="wall" hidden><p>🐷 <span id="wallTx"></span></p></section>
+  <section id="intro" class="pane" hidden>
+    <div class="card"><h1 id="iTitle"></h1><p id="iDesc"></p><ul id="iList"></ul><button id="iPlay" class="main"></button></div>
+  </section>
+  <section id="game" class="pane" hidden><iframe id="frame" title="game" allow="fullscreen" referrerpolicy="same-origin"></iframe></section>
+  <section id="whales" class="pane" hidden>
+    <div class="card"><h1 id="wTitle"></h1><p id="wDesc"></p></div>
+    <div id="wMe" class="me" hidden></div>
+    <ol id="wList"></ol>
+    <div id="wPager"><button id="wPrev" class="alt">‹</button><span id="wPage"></span><button id="wNext" class="alt">›</button></div>
+    <p id="wMsg" class="hint"></p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body></html>

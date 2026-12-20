@@ -10,7 +10,7 @@ const router = express.Router();
 const page = (res, status, es, en) => res.status(status).type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Piggy Survivor</title><body style="font-family:system-ui;background:#1b1626;color:#f3e9ff;display:grid;place-items:center;height:100vh;margin:0;text-align:center;padding:16px"><p>🐷 ${es}<br><small>${en}</small></p></body>`);
 
 /** ?p=<id del Piggie> (solo dígitos) para jugar con el sprite de ese Piggie. */
-const piggieQuery = (req) => (/^\d{1,6}$/.test(String(req.query.p || '')) ? `?p=${req.query.p}` : '');
+const piggieQuery = (req) => (/^\d{1,6}$/.test(String(req.query.p || '')) ? `&p=${req.query.p}` : '');
 
 const enterLimit = auth.rateLimit({ windowMs: 60_000, max: 20, key: (req) => req.ip });
 router.get('/survivor/enter', enterLimit, (req, res) => {
@@ -19,11 +19,11 @@ router.get('/survivor/enter', enterLimit, (req, res) => {
   if (!link) return page(res, 400, 'Enlace inválido o caducado. Usa <b>/survivor</b> otra vez en Discord.', 'Invalid or expired link. Use <b>/survivor</b> again on Discord.');
   const existing = auth.sessionFrom(req);
   if (!auth.markUsed(link.j, link.exp)) {
-    if (existing && existing.u === link.u) return res.redirect(302, `/survivor/${piggieQuery(req)}`);
+    if (existing && existing.u === link.u) return res.redirect(302, `/app/?tab=survivor${piggieQuery(req)}`);
     return page(res, 400, 'Este enlace ya se usó. Pide uno nuevo con <b>/survivor</b>.', 'This link was already used. Get a new one with <b>/survivor</b>.');
   }
   res.setHeader('Set-Cookie', auth.sessionCookie(auth.createSessionToken(link), req));
-  return res.redirect(302, `/survivor/${piggieQuery(req)}`);
+  return res.redirect(302, `/app/?tab=survivor${piggieQuery(req)}`);
 });
 
 const api = express.Router();

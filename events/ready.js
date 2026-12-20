@@ -13,6 +13,7 @@ module.exports = {
   execute(readyClient) {
     console.log(`✅ Conectado como ${readyClient.user.tag}`);
     require('../services/arcadeLog').setClient(readyClient); // avisos del Arcade en el canal de logs
+    try { require('../web/whales').setClient(readyClient); } catch (e) { console.error('[web] whales:', e.message); } // ranking de Ballenas en la mini app
     nftSyncTask.start(readyClient);
     tokenOwnersTask.start(readyClient);
     expeditionTask.start(readyClient);
