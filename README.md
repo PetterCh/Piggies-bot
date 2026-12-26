@@ -215,7 +215,7 @@ Da roles a quien tenga **tokens concretos** (por ID), con la lista y el `role_id
 ## Comandos
 
 - **Jugadores:** `/coinks-saldo`, `/coinks-transferir`, `/juego-colores`, `/expedicion` (enviar, estado, cancelar), `/inventario` (panel único con botones y menús), `/ballenas-chiquero` (EN `/pigsty-whales`), `/idioma` (las cajas se abren con los botones del panel).
-- **Admins** (Gestionar servidor): `/set-store-channel`, `/set-expedition-shop-channel`, `/set-events-channel`, `/set-logs-channel`, `/set-purchases-channel`, `/set-ping-role`, `/autoroles`, `/evento-admin`, `/tienda-admin`, `/lootbox-admin`, `/sorteo`, `/coinks-dar`, `/coinks-airdrop`, `/nft-registrar`, `/verificacion-panel`, `/wallet-desvincular`.
+- **Admins** (Gestionar servidor): `/set-store-channel`, `/set-expedition-shop-channel`, `/set-events-channel`, `/set-logs-channel`, `/set-purchases-channel`, `/set-ping-role`, `/autoroles`, `/evento-admin`, `/tienda-admin`, `/lootbox-admin`, `/lootbox-panel`, `/coinks-dar`, `/coinks-airdrop`, `/nft-registrar`, `/verificacion-panel`, `/wallet-desvincular`.
 - **Solo dueño/Administrador:** `/set-admin-role`.
 
 | Retirado | Dónde queda la función |
@@ -227,7 +227,7 @@ Da roles a quien tenga **tokens concretos** (por ID), con la lista y el `role_id
 
 ## 1. Permisos: "Gestionar servidor"
 
-Pueden administrar: el dueño, quien tenga *Administrador*, quien tenga **Gestionar servidor** y los roles autorizados con `/set-admin-role` (solo dueño/Administrador puede autorizar roles). Los comandos se registran con permiso por defecto *Gestionar servidor* (Discord los oculta al resto) y el bot lo vuelve a comprobar al ejecutar: comandos, autocompletados y botones, de forma centralizada en `events/interactionCreate.js`. Para exigir solo *Administrador*, cambia `ManageGuild` por `Administrator` en `utils/permissions.js` y en los `setDefaultMemberPermissions`. Los botones de usuario (comprar, sorteos, wallets, auto-roles, inventario) son públicos a propósito. Discord no deja que un bot cambie la visibilidad de sus comandos: para que un rol de `/set-admin-role` los *vea*, permítelos una vez en *Ajustes → Integraciones → tu bot*.
+Pueden administrar: el dueño, quien tenga *Administrador*, quien tenga **Gestionar servidor** y los roles autorizados con `/set-admin-role` (solo dueño/Administrador puede autorizar roles). Los comandos se registran con permiso por defecto *Gestionar servidor* (Discord los oculta al resto) y el bot lo vuelve a comprobar al ejecutar: comandos, autocompletados y botones, de forma centralizada en `events/interactionCreate.js`. Para exigir solo *Administrador*, cambia `ManageGuild` por `Administrator` en `utils/permissions.js` y en los `setDefaultMemberPermissions`. Los botones de usuario (comprar, entrar a la Lootbox Especial, wallets, auto-roles, inventario) son públicos a propósito. Discord no deja que un bot cambie la visibilidad de sus comandos: para que un rol de `/set-admin-role` los *vea*, permítelos una vez en *Ajustes → Integraciones → tu bot*.
 
 **Tienda de expedición:** `/set-expedition-shop-channel canal:#tienda` la publica y la mantiene sola (rota cada 12 h, stock en vivo). `republicar:true` la vuelve a publicar en el canal ya configurado; `desactivar:true` la quita.
 
@@ -362,7 +362,7 @@ Si falla, se pierden los objetos y se devuelve el 50% de su valor de venta; la t
 - **Panel de wallets:** `/verificacion-panel` en el canal elegido. Los botones sobreviven a reinicios.
 - **Desvincular:** `/wallet-desvincular usuario:@x direccion:(autocompleta) motivo:...`
 - **Tienda:** `/tienda-admin agregar` (tipo *Rol* = entrega automática; *Manual* = pedido pendiente que un admin entrega con `/tienda-admin entregar`). Los pedidos manuales avisan en `ADMIN_LOG_CHANNEL_ID`.
-- **Sorteos:** `/sorteo crear duracion:2h premio-coinks:500 ganadores:3 costo:50` (el costo es opcional; 0 = gratis). Se cierran solos y sobreviven a reinicios.
+- **Sorteos:** los sorteos antiguos (`/sorteo`) se reemplazaron por la **Lootbox Especial** (`/lootbox-panel`, ver v7.25).
 - **NFT como premio de caja:** `/lootbox-admin nft-agregar` (1 registro = 1 NFT). Cuando alguien lo gana, queda reservado y se avisa a los admins; **tú lo envías a mano** a la wallet vinculada del ganador y lo marcas con `/lootbox-admin nft-entregar`. El bot **nunca custodia NFTs ni claves privadas**.
 - **Balance de cajas:** edita `data/lootboxes.js` y ejecuta `npm run lootbox:ev` para ver probabilidades y retorno esperado antes de publicar. El panel de cajas muestra a los jugadores un resumen de las probabilidades.
 
@@ -381,7 +381,7 @@ Edita `data/media.json` (se recarga sin reiniciar). Cada clave admite varias ent
 
 ## Idiomas y frases
 
-`interaction.t('clave', { vars })` en todos los comandos. Prioridad: `/idioma` → idioma del cliente de Discord del usuario → idioma preferido del servidor → `DEFAULT_LANG`. Los avisos sin interacción (expedición que regresa, sorteo que termina) usan el idioma guardado al iniciarlos.
+`interaction.t('clave', { vars })` en todos los comandos. Prioridad: `/idioma` → idioma del cliente de Discord del usuario → idioma preferido del servidor → `DEFAULT_LANG`. Los avisos sin interacción (expedición que regresa, lootbox que termina) usan el idioma guardado al iniciarlos.
 
 Los valores que son arrays en `locales/*.js` se eligen al azar: añade líneas para tener más variedad (por ejemplo `expedition.death.volcan`). Para una zona nueva, añade `zone.<id>`, `expedition.death.<id>` y `expedition.survive.<id>`. `npm run check:i18n` valida que ES y EN tengan las mismas claves y que no falte ninguna usada en el código.
 
@@ -403,7 +403,7 @@ commands/economy/ · commands/games/ · commands/nft/
 scripts/                        # lootbox-ev, expedition-ev, check-i18n, migrate
 ```
 
-Un comando puede declarar `components: [{ kind: 'button'|'modal'|'select', prefix, execute }]` (customId `prefijo:arg1:arg2`); el loader los registra solo. Aquí: `shop` (set-store-channel), `xshop` (set-expedition-shop-channel), `ar` (autoroles), `inv` (inventario), `gw` (sorteo), `lb` (lootbox), `wl` (verificacion-panel).
+Un comando puede declarar `components: [{ kind: 'button'|'modal'|'select', prefix, execute }]` (customId `prefijo:arg1:arg2`); el loader los registra solo. Aquí: `shop` (set-store-channel), `xshop` (set-expedition-shop-channel), `ar` (autoroles), `inv` (inventario), `slb`/`slp` (lootbox especial), `lb` (lootbox), `wl` (verificacion-panel).
 
 ## Instalación desde cero
 
@@ -423,7 +423,7 @@ npm start
 - Las cajas son una mecánica de azar con premios de valor real (NFT). Si algún día los Coinks se pueden comprar con dinero, revisa la normativa de *loot boxes* de tus países. Las probabilidades son públicas en el panel de cajas.
 - Roles por rasgo: requieren contratos ERC721Enumerable y metadatos accesibles. Ronin se trata como EVM. Usa RPC propios (Alchemy, Infura…).
 - Las URIs de metadatos las define el contrato: el bot hace peticiones HTTP a ellas. Registra solo colecciones en las que confíes.
-- Los premios en Coinks de sorteos se pagan como máximo una vez por ganador, incluso si el bot se reinicia a mitad del reparto (en un caso extremo podría quedar sin pagar uno; el error se registra en consola).
+- Los premios en Coinks de la Lootbox Especial se pagan como máximo una vez por ganador, incluso si el bot se reinicia a mitad del reparto (en un caso extremo podría quedar sin pagar uno; el error se registra en consola).
 
 ## v7.16 — Panel fijo del Arcade + avisos de resultados
 
@@ -506,9 +506,21 @@ npm start
 
 ### v7.24 — Lootbox Especial (solo admin)
 
-- **Comando `/lootbox-especial`** (`crear · editar · abrir · cerrar · cancelar · lista · pendientes · entregar`). Solo admins (permiso Gestionar servidor + `SPECIAL_LOOTBOX_ADMIN_IDS` si lo defines).
-- **Premios:** bolsa base de Coinks + entradas = pozo total en vivo; curva Top 5 editable (debe sumar 100 %); NFT opcionales solo en los puestos 1-3; premio cripto opcional (monto/red/nota/puesto). Los Coinks se acreditan solos (cuentan para el leaderboard mensual, tipo `special_lootbox_win`); NFT y cripto quedan como registros pendientes (`SpecialLootboxClaim`) con botón **Reclamar** para que el ganador deje su wallet y `/lootbox-especial entregar` para marcarlos entregados.
+- **Gestión** desde el panel `/lootbox-panel` (v7.25). Solo admins (permiso Gestionar servidor + `SPECIAL_LOOTBOX_ADMIN_IDS` si lo defines).
+- **Premios:** bolsa base de Coinks + entradas = pozo total en vivo; curva Top 5 editable (debe sumar 100 %); NFT opcionales solo en los puestos 1-3; premio cripto opcional (monto/red/nota/puesto). Los Coinks se acreditan solos (cuentan para el leaderboard mensual, tipo `special_lootbox_win`); NFT y cripto quedan como registros pendientes (`SpecialLootboxClaim`) con botón **Reclamar** para que el ganador deje su wallet y el botón **Reclamos** del panel para marcarlos entregados.
 - **Entradas:** `costo` (0 = gratis), 1 ticket o varios (`max-tickets`). Cobro atómico con rollback/reembolso: un doble clic nunca cobra dos veces. `basePool` y `entriesPool` en MongoDB; `totalPool = basePool + entriesPool`.
 - **Sorteo auditable:** `crypto.randomInt` ponderado por tickets, un puesto por usuario; se guarda en `SpecialLootbox.draw` la foto de participantes, cada tirada y su rango. Revelado escalonado por rareza (5.º → 1.º) en Discord y en la mini app.
 - **Scheduler (60 s):** cierra y sortea lo vencido, paga, anuncia, reembolsa cancelaciones y avisa 1 h / 30 min antes (con ping de rol opcional). Todo con banderas en MongoDB (`endsAt`, `notified1h`, `notified30m`, `payoutDone`...): sobrevive a reinicios y no duplica.
 - **Imagen:** `imagen-url` (https) o adjunto (se guarda en MongoDB y se sirve en `/slb/img/<id>`), con imagen por defecto. Banner en el embed y portada `object-fit: cover` en la pestaña **Lootbox** de `/app`.
+
+### v7.25 — Panel de la Lootbox Especial y limpieza de sorteos
+
+- **`/lootbox-panel [canal]`** (admin) publica (y fija, si puede) un embed con 4 botones: **Crear · Gestionar · Estado · Reclamos**. Sustituye a los subcomandos de `/lootbox-especial`, que ya no existe.
+- **Crear:** modal con nombre, duración, bolsa base, precio | máx. tickets y curva Top 5 → crea un borrador y abre el gestor.
+- **Gestionar:** menú para elegir la lootbox y un gestor (mensaje solo para ti) con **Datos**, **Curva y avisos** (1h / 30m), **Premios** (NFT puestos 1-3 y cripto monto | red | puesto + nota), **Imagen**, **Canales / rol** (menús de canal y rol), **Abrir**, **Cerrar y sortear** y **Cancelar y reembolsar** (ambos con confirmación).
+- **Imagen:** URL https:// o el enlace de una imagen subida a Discord (se descarga y se guarda en MongoDB para que no caduque). Los modales de Discord no admiten adjuntos directos.
+- **Reclamos:** lista de NFT/cripto pendientes con wallet y menú para marcarlos como entregados (hash/nota opcional).
+- **Intacto:** modelos `SpecialLootbox`, `SpecialLootboxEntry` y `SpecialLootboxClaim`, pozo, sorteo auditable, avisos persistentes de 1 h / 30 min, botones públicos de los mensajes ya publicados y pestaña de la mini app.
+- **Eliminado:** `/sorteo` y todo el sistema de giveaways (`commands/economy/sorteo.js`, `services/giveaways.js`, `tasks/giveawayTask.js`, `models/Giveaway.js`, textos `giveaway.*`, `config.giveaways`). La colección `giveaways` queda en MongoDB sin usarse (puedes borrarla); los sorteos activos al actualizar no se terminan ni se reembolsan, así que ciérralos antes.
+- Ejecuta `npm run deploy` para quitar `/sorteo` y `/lootbox-especial` de Discord.
+

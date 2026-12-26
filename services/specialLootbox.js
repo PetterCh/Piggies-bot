@@ -69,6 +69,16 @@ async function fetchAttachment(att) {
   return { data, type };
 }
 
+/** Imagen desde un enlace: si es del CDN de Discord (p. ej. una imagen subida a cualquier canal) se descarga y guarda en MongoDB, porque esos enlaces caducan;
+ *  cualquier otra URL https:// se guarda tal cual (sin descargarla). Devuelve { image } | { imageUrl }. */
+async function imageFromLink(input) {
+  const s = String(input || '').trim();
+  let host = '';
+  try { host = new URL(s).hostname; } catch { throw new SlbError('imageUrl'); }
+  if (/^(cdn|media)\.discordapp\.(com|net)$/.test(host)) return { image: await fetchAttachment({ url: s }) };
+  return { imageUrl: parseImageUrl(s) };
+}
+
 const cut = (s, n) => String(s ?? '').trim().slice(0, n);
 
 // ---------------------------------------------------------------- reparto
@@ -175,6 +185,7 @@ async function update(id, patch) {
   if (d.entryFee != null) box.entryFee = d.entryFee;
   if (d.maxTickets != null) box.maxTickets = d.maxTickets;
   if (patch.curveBp) box.curveBp = patch.curveBp;
+  if (patch.channelId && box.status === 'draft') box.channelId = patch.channelId; // el canal de publicación solo cambia antes de abrir
   if (patch.noticeChannelId !== undefined && patch.noticeChannelId !== null) box.noticeChannelId = patch.noticeChannelId;
   if (patch.pingRoleId !== undefined && patch.pingRoleId !== null) box.pingRoleId = patch.pingRoleId;
   if (patch.clearPing) box.pingRoleId = null;
@@ -385,4 +396,4 @@ function publicView(box, { base = '', mine = null } = {}) {
   };
 }
 
-module.exports = { SlbError, PLACES, NFT_PLACES, RARITY, parseCurve, curveText, parseImageUrl, fetchAttachment, sniffImage, splitPool, totalPool, create, update, open, enter, runDraw, closeAndDraw, createClaims, payout, cancel, refundAll, imageUrlFor, prizeList, publicView };
+module.exports = { SlbError, PLACES, NFT_PLACES, RARITY, parseCurve, curveText, parseImageUrl, fetchAttachment, imageFromLink, sniffImage, splitPool, totalPool, create, update, open, enter, runDraw, closeAndDraw, createClaims, payout, cancel, refundAll, imageUrlFor, prizeList, publicView };

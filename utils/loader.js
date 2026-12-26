@@ -11,7 +11,7 @@ function* walk(dir) {
 
 // Archivos de versiones anteriores que ya no existen. Si quedaron en la carpeta del bot (copiar encima en vez de reemplazar),
 // se IGNORAN con un aviso en lugar de romper el arranque con "Componente duplicado". Puedes borrarlos sin problema.
-const RETIRED_FILES = ['games/lootbox.js', 'economy/tienda.js'];
+const RETIRED_FILES = ['games/lootbox.js', 'economy/tienda.js', 'economy/sorteo.js', 'games/lootbox-especial.js']; // sorteos -> Lootbox Especial (/lootbox-panel)
 
 /** Carga todos los comandos (commands/**) con forma { data, execute, autocomplete?, components? }. */
 function loadCommands(baseDir) {
@@ -38,7 +38,7 @@ function loadCommands(baseDir) {
  * Registra los componentes PERSISTENTES (botones, modales y menús) que declaran los comandos:
  *   components: [{ kind: 'button'|'modal'|'select', prefix: 'wl', execute(interaction, args, client) }]
  * El customId debe tener el formato  "prefix:arg1:arg2". Al no depender de collectors, siguen funcionando
- * tras reiniciar el bot (paneles de verificación, sorteos, botones de "abrir otra caja"...).
+ * tras reiniciar el bot (paneles de verificación, lootbox especial, botones de "abrir otra caja"...).
  */
 function loadComponents(commands) {
   const map = new Map();

@@ -2,7 +2,7 @@
 //   GET  /api/lootbox                 cajas abiertas + última sorteada (con pozo Base + Entradas = Total, mis tickets y, si ya se sorteó, el registro del sorteo)
 //   POST /api/lootbox/:id/enter       { qty }  compra tickets (misma lógica atómica que el botón de Discord)
 //   GET  /slb/img/:id                 banner subido como adjunto (guardado en MongoDB)
-// La gestión (crear/editar/abrir/cerrar/cancelar) es SOLO por comandos de Discord de /lootbox-especial.
+// La gestión (crear/editar/abrir/cerrar/cancelar) es SOLO desde el panel de Discord (/lootbox-panel).
 const express = require('express');
 const auth = require('../web/arcade/auth');
 const config = require('../config');

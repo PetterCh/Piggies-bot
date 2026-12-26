@@ -61,15 +61,6 @@ module.exports = {
 
   expeditions: { checkIntervalMs: 30_000 },
 
-  giveaways: {
-    checkIntervalMs: 15_000,
-    minDurationMs: 60_000,
-    maxDurationMs: 30 * 24 * 3600_000,
-    maxWinners: 20,
-  },
-
-
-
   // Lootbox Especial (solo admin): sorteo con bolsa de Coinks, pozo acumulativo y premios NFT/cripto manuales. Ver services/specialLootbox.js.
   specialLootbox: {
     // Si defines SPECIAL_LOOTBOX_ADMIN_IDS (IDs de Discord separados por comas), SOLO esos usuarios pueden gestionarla.

@@ -52,7 +52,7 @@ module.exports = {
     }
 
     // Componentes persistentes (botones, modales, menús) registrados por los comandos con `components`.
-    const kind = interaction.isButton() ? 'button' : interaction.isModalSubmit() ? 'modal' : interaction.isStringSelectMenu() ? 'select' : null;
+    const kind = interaction.isButton() ? 'button' : interaction.isModalSubmit() ? 'modal' : interaction.isAnySelectMenu() ? 'select' : null;
     if (!kind) return;
     const [prefix, ...args] = interaction.customId.split(':');
     const handler = client.components.get(`${kind}:${prefix}`);
