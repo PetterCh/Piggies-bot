@@ -503,3 +503,12 @@ npm start
 - **Whales (solo lectura):** `GET /api/whales?page=&size=` usa `computeTop`/`myRank` de `services/leaderboard.js` (misma fuente, mismas exclusiones y filtro de miembros del servidor que Discord). Top 100 paginado de 10 en 10, caché de 60 s. No toca el cálculo ni la publicación del panel de Discord.
 - **Alias:** `/arcade/enter`, `/survivor/enter` (con `?p=`) siguen válidos y ahora redirigen a `/app/?tab=...`; `/arcade/` y `/survivor/` abiertos como página completa redirigen a `/app/`. Los comandos y avisos de Discord no cambian (los enlaces de `/arcade` y `/survivor` siguen funcionando).
 - Sin variables nuevas: respeta `WEB_ENABLED`, `ARCADE_ENABLED` y `SURVIVOR_ENABLED`.
+
+### v7.24 — Lootbox Especial (solo admin)
+
+- **Comando `/lootbox-especial`** (`crear · editar · abrir · cerrar · cancelar · lista · pendientes · entregar`). Solo admins (permiso Gestionar servidor + `SPECIAL_LOOTBOX_ADMIN_IDS` si lo defines).
+- **Premios:** bolsa base de Coinks + entradas = pozo total en vivo; curva Top 5 editable (debe sumar 100 %); NFT opcionales solo en los puestos 1-3; premio cripto opcional (monto/red/nota/puesto). Los Coinks se acreditan solos (cuentan para el leaderboard mensual, tipo `special_lootbox_win`); NFT y cripto quedan como registros pendientes (`SpecialLootboxClaim`) con botón **Reclamar** para que el ganador deje su wallet y `/lootbox-especial entregar` para marcarlos entregados.
+- **Entradas:** `costo` (0 = gratis), 1 ticket o varios (`max-tickets`). Cobro atómico con rollback/reembolso: un doble clic nunca cobra dos veces. `basePool` y `entriesPool` en MongoDB; `totalPool = basePool + entriesPool`.
+- **Sorteo auditable:** `crypto.randomInt` ponderado por tickets, un puesto por usuario; se guarda en `SpecialLootbox.draw` la foto de participantes, cada tirada y su rango. Revelado escalonado por rareza (5.º → 1.º) en Discord y en la mini app.
+- **Scheduler (60 s):** cierra y sortea lo vencido, paga, anuncia, reembolsa cancelaciones y avisa 1 h / 30 min antes (con ping de rol opcional). Todo con banderas en MongoDB (`endsAt`, `notified1h`, `notified30m`, `payoutDone`...): sobrevive a reinicios y no duplica.
+- **Imagen:** `imagen-url` (https) o adjunto (se guarda en MongoDB y se sirve en `/slb/img/<id>`), con imagen por defecto. Banner en el embed y portada `object-fit: cover` en la pestaña **Lootbox** de `/app`.

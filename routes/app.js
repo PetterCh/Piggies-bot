@@ -10,7 +10,7 @@ const whales = require('../web/whales');
 const router = express.Router();
 const on = (name) => !['off', 'false', '0', 'no'].includes(String(process.env[name] || 'on').toLowerCase());
 
-const TABS = new Set(['arcade', 'survivor', 'whales']);
+const TABS = new Set(['arcade', 'survivor', 'whales', 'lootbox']);
 /** URL de destino dentro de la mini app. */
 function appUrl(tab, p) {
   const q = [];
@@ -48,7 +48,7 @@ const guard = [
 
 router.get('/api/app/me', guard, (req, res) => res.json({
   ok: true, name: req.arcade.name, avatar: req.arcade.avatar,
-  tabs: { arcade: on('ARCADE_ENABLED'), survivor: on('SURVIVOR_ENABLED'), whales: true },
+  tabs: { arcade: on('ARCADE_ENABLED'), survivor: on('SURVIVOR_ENABLED'), whales: true, lootbox: true },
 }));
 router.get('/api/whales', guard, async (req, res) => {
   try {

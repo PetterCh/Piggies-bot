@@ -64,4 +64,18 @@ async function page({ guildId, userId, page = 1, size = 10 }) {
   };
 }
 
-module.exports = { setClient, page, TOP };
+/** Nombre y avatar (CDN de Discord) de varios miembros: caché del servidor y, si faltan, una sola petición. Para pantallas que muestran ganadores. */
+async function lookup(guildId, ids) {
+  const out = {};
+  const guild = guildFor(guildId);
+  if (!guild || !ids.length) return out;
+  const missing = ids.filter((id) => !guild.members.cache.has(id));
+  if (missing.length) await guild.members.fetch({ user: missing }).catch(() => null);
+  for (const id of ids) {
+    const m = guild.members.cache.get(id);
+    out[id] = { name: String(m?.displayName || m?.user?.username || 'Piggy').slice(0, 40), avatar: cleanAvatar(m?.displayAvatarURL?.({ extension: 'png', size: 64 })) };
+  }
+  return out;
+}
+
+module.exports = { setClient, page, lookup, TOP };

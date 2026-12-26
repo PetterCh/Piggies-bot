@@ -70,6 +70,24 @@ module.exports = {
 
 
 
+  // Lootbox Especial (solo admin): sorteo con bolsa de Coinks, pozo acumulativo y premios NFT/cripto manuales. Ver services/specialLootbox.js.
+  specialLootbox: {
+    // Si defines SPECIAL_LOOTBOX_ADMIN_IDS (IDs de Discord separados por comas), SOLO esos usuarios pueden gestionarla.
+    // Si queda vacío, la gestionan los admins del bot (permiso Gestionar servidor / roles de /set-admin-role).
+    adminIds: list(process.env.SPECIAL_LOOTBOX_ADMIN_IDS),
+    defaultBasePool: Number(process.env.SLB_DEFAULT_BASE_POOL) || 500_000,
+    defaultCurve: process.env.SLB_DEFAULT_CURVE || '40,25,15,12,8', // % del pozo para el 1.º…5.º puesto (debe sumar 100)
+    maxBasePool: 1_000_000_000,
+    maxFee: 1_000_000,
+    maxTicketsPerUser: Number(process.env.SLB_MAX_TICKETS) || 100, // tope duro de tickets por usuario
+    checkIntervalMs: 60_000, // scheduler: cierres, sorteos y avisos
+    minDurationMs: 5 * 60_000,
+    maxDurationMs: 60 * 24 * 3600_000,
+    noticeChannelId: process.env.SLB_NOTICE_CHANNEL_ID || null, // canal de avisos por defecto (si no se indica al crear)
+    defaultImageUrl: process.env.SLB_DEFAULT_IMAGE_URL || null, // imagen de respaldo (si falta, se usa /app/lootbox-default.png con PUBLIC_URL)
+    maxImageBytes: 3 * 1024 * 1024,
+  },
+
   // ephemeral=true: el resultado de abrir una caja desde el panel lo ve solo quien la abre. LOOTBOX_PUBLIC=on lo hace público en el canal.
   lootbox: { openDelayMs: 2500, ephemeral: process.env.LOOTBOX_PUBLIC !== 'on' },
 

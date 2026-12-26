@@ -6,6 +6,7 @@ const giveawayTask = require('../tasks/giveawayTask');
 const eventTask = require('../tasks/eventTask');
 const expShopTask = require('../tasks/expShopTask');
 const leaderboardTask = require('../tasks/leaderboardTask');
+const specialLootboxTask = require('../tasks/specialLootboxTask');
 
 module.exports = {
   name: Events.ClientReady,
@@ -21,5 +22,6 @@ module.exports = {
     eventTask.start(readyClient);
     expShopTask.start(readyClient);
     leaderboardTask.start(readyClient);
+    specialLootboxTask.start(readyClient);
   },
 };

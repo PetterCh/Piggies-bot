@@ -56,10 +56,11 @@ function startWebServer() {
     setTimeout(() => survivor.reconcile().catch((e) => console.error('[survivor] reconcile:', e.message)), 25_000);
     setInterval(() => survivor.reconcile().catch((e) => console.error('[survivor] reconcile:', e.message)), 5 * 60_000).unref();
   }
-  // Mini app unificada (/app): pestañas Arcade · Survivor · Piggy Whales. Estáticos en public/app. Misma cookie de sesión que /arcade y /survivor.
+  // Mini app unificada (/app): pestañas Arcade · Survivor · Piggy Whales · Lootbox (img-src https: para los banners https:// que pone el admin). Estáticos en public/app. Misma cookie de sesión que /arcade y /survivor.
   app.use(require('../routes/app'));
+  app.use(require('../routes/lootbox')); // Lootbox Especial: API de la pestaña + banner /slb/img/<id>
   app.use('/app', (req, res, next) => {
-    res.set({ 'Content-Security-Policy': "default-src 'none'; img-src 'self' data: https://cdn.discordapp.com; style-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+    res.set({ 'Content-Security-Policy': "default-src 'none'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
     next();
   });
   app.use('/app', express.static(path.join(__dirname, '..', 'public', 'app'), { dotfiles: 'ignore', redirect: true, maxAge: '5m' }));
