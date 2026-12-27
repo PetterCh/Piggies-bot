@@ -68,6 +68,10 @@ module.exports = {
     adminIds: list(process.env.SPECIAL_LOOTBOX_ADMIN_IDS),
     defaultBasePool: Number(process.env.SLB_DEFAULT_BASE_POOL) || 500_000,
     defaultCurve: process.env.SLB_DEFAULT_CURVE || '40,25,15,12,8', // % del pozo para el 1.º…5.º puesto (debe sumar 100)
+    defaultDuration: process.env.SLB_DEFAULT_DURATION || '24h', // duración propuesta en el formulario de Crear (2h, 1d, 1h30m…)
+    defaultFee: Number(process.env.SLB_DEFAULT_FEE) || 0, // precio por ticket propuesto (0 = gratis)
+    defaultMaxTickets: Number(process.env.SLB_DEFAULT_MAX_TICKETS) || 1,
+    maxTemplates: 20, // plantillas por servidor
     maxBasePool: 1_000_000_000,
     maxFee: 1_000_000,
     maxTicketsPerUser: Number(process.env.SLB_MAX_TICKETS) || 100, // tope duro de tickets por usuario

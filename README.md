@@ -1,5 +1,10 @@
 # 🪙 Coinks Bot v7.4
 
+## Novedades v7.26 — 📋 Plantillas y panel de Lootbox Especial más estable
+- **Plantillas** (MongoDB, máx. 20 por servidor): nombre, bolsa, curva Top 5, precio, máx. tickets, duración, avisos 1h/30m, canal/rol, imagen y premios NFT/cripto. Botón **📋 Plantillas** → lanzar (crea y abre en 1 clic) o eliminar; **💾 Plantilla** en el gestor guarda la caja actual (mismo nombre = actualiza).
+- **Crear** = 1 modal con valores de `SLB_DEFAULT_DURATION/FEE/MAX_TICKETS`; premios e imagen son un paso opcional (**🏆 Premios e imagen**). Abrir, Cerrar y sortear y Cancelar actúan directo, sin pantallas de confirmación.
+- **Estabilidad**: cada handler responde (defer/showModal) antes de tocar la BD, lecturas previas a modales con límite de ~2 s, try/catch con error visible, sin collectors y customId por ID (`slp:<acción>:<idCaja>`), válidos tras reiniciar.
+
 ## Novedades v7.15 — 🕹️ Panel Arcade (Piggy Crash, Buscaminas, Ranking)
 
 - **`/arcade`** genera un enlace personal **firmado (HMAC-SHA256), de un solo uso y válido 1 hora**; solo lo ve quien ejecuta el comando. Al abrirlo, el servidor lo canjea por una cookie de sesión firmada (HttpOnly, SameSite=Lax, 3 h) y redirige a `/arcade/`. El ID de Discord sale **solo de la firma**: cambiar la URL, el cuerpo o la cookie lo invalida. Las POST exigen la cabecera `X-Arcade` y un `Origin` propio (anti-CSRF) y hay límite de peticiones.
