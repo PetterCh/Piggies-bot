@@ -25,7 +25,8 @@ const stateSchema = new mongoose.Schema(
       modifier: { type: String, default: null },
       multWeights: { type: String, default: null },
       maxMultiplierPool: { type: Number, default: null },
-      channelId: { type: String, default: null },
+      channelId: { type: String, default: null }, // canal público (null = RUMBLE_CHANNEL_ID)
+      pingRoleId: { type: String, default: null }, // rol de ping (null = RUMBLE_PING_ROLE_ID; '' = sin ping a propósito)
       // premios extra opcionales (se copian a cada partida al abrir el lobby)
       nftSlots: { type: [{ place: Number, label: String, _id: false }], default: [] },
       crypto: { type: { place: Number, amount: String, network: String, note: String, _id: false }, default: null },

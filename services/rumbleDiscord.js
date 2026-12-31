@@ -49,14 +49,14 @@ const claimRow = (run) => new ActionRowBuilder().addComponents(
 );
 
 const getChannel = (client, id) => client.channels.fetch(id).catch(() => null);
-const rolePing = (state) => (CFG.pingRoleId ? { content: `<@&${CFG.pingRoleId}>`, allowedMentions: { roles: [CFG.pingRoleId] } } : { content: '', allowedMentions: { parse: [] } });
+const rolePing = (roleId) => (roleId ? { content: `<@&${roleId}>`, allowedMentions: { roles: [roleId] } } : { content: '', allowedMentions: { parse: [] } });
 
 /** Publica el lobby (mensaje con botón Unirme + ping opcional) y guarda su id. */
 async function publishLobby(client, run) {
   const ch = await getChannel(client, run.channelId);
   if (!ch) throw new Error('canal no accesible');
   const L = lang(run);
-  const msg = await ch.send({ ...rolePing(), embeds: [lobbyEmbed(run)], components: [joinRow(run)] });
+  const msg = await ch.send({ ...rolePing(run.pingRoleId), embeds: [lobbyEmbed(run)], components: [joinRow(run)] });
   await Run.updateOne({ _id: run._id }, { messageId: msg.id });
   return msg;
 }
@@ -79,7 +79,7 @@ async function sendNotice(client, state, eff) {
   const L = state.lang || config.defaultLang;
   const ch = eff.channelId && await getChannel(client, eff.channelId);
   if (!ch) return;
-  await ch.send({ ...rolePing(), embeds: [new EmbedBuilder().setColor(COLOR.lobby).setTitle(t(L, 'rmb.title')).setDescription(t(L, 'rmb.notice', { at: `<t:${ts(state.nextSpawnAt)}:R>`, fee: eff.entryFee > 0 ? `${fmt(eff.entryFee)} ${EMOJI}` : t(L, 'rmb.free'), min: eff.minPlayers, max: eff.maxPlayers }))] });
+  await ch.send({ ...rolePing(eff.pingRoleId), embeds: [new EmbedBuilder().setColor(COLOR.lobby).setTitle(t(L, 'rmb.title')).setDescription(t(L, 'rmb.notice', { at: `<t:${ts(state.nextSpawnAt)}:R>`, fee: eff.entryFee > 0 ? `${fmt(eff.entryFee)} ${EMOJI}` : t(L, 'rmb.free'), min: eff.minPlayers, max: eff.maxPlayers }))] });
 }
 
 // ------------------------------------------------------------------ eliminaciones

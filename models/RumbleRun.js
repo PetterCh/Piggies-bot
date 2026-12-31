@@ -15,6 +15,7 @@ const runSchema = new mongoose.Schema(
   {
     guildId: { type: String, required: true, index: true },
     channelId: { type: String, required: true },
+    pingRoleId: { type: String, default: null }, // rol a mencionar al abrir el lobby (copiado de la config al crearlo)
     messageId: { type: String, default: null }, // mensaje del lobby
     lang: { type: String, default: 'es' },
     status: { type: String, enum: ['lobby', 'starting', 'running', 'finished', 'cancelled'], default: 'lobby', index: true },

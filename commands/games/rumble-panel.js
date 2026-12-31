@@ -4,7 +4,7 @@
 // y los modales con datos precargados leen MongoDB con límite de ~2 s. Errores siempre visibles para el admin.
 const {
   SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ButtonBuilder, ButtonStyle,
-  StringSelectMenuBuilder, EmbedBuilder, PermissionsBitField,
+  StringSelectMenuBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, EmbedBuilder, PermissionsBitField,
 } = require('discord.js');
 const config = require('../../config');
 const State = require('../../models/RumbleState');
@@ -79,7 +79,7 @@ async function statusEmbed(i) {
     .addFields(
       { name: t('rmb.stCycle'), value: state.paused ? t('rmb.stPaused') : state.nextSpawnAt ? t('rmb.stNext', { at: `<t:${Math.floor(state.nextSpawnAt.getTime() / 1000)}:R>`, w: rumble.parseWindows(eff.windows)[state.windowIndex]?.label || '—' }) : t('rmb.stNone') },
       { name: t('rmb.stRun'), value: run ? t('rmb.stRunLine', { status: t(`rmb.status.${run.status}`), n: run.playerCount, max: run.maxPlayers, pool: fmt(run.pool), emoji: EMOJI }) : t('rmb.stNoRun') },
-      { name: t('rmb.stCfg'), value: t('rmb.stCfgLine', { fee: fmt(eff.entryFee), min: eff.minPlayers, max: eff.maxPlayers, lobby: fmtDur(eff.lobbyMs), notice: fmtDur(eff.noticeMs), windows: eff.windows, mod: modMode, ev, cap: eff.maxMultiplierPool > 0 ? fmt(eff.maxMultiplierPool) : '∞', channel: eff.channelId ? `<#${eff.channelId}>` : '⚠️ RUMBLE_CHANNEL_ID' }) },
+      { name: t('rmb.stCfg'), value: t('rmb.stCfgLine', { fee: fmt(eff.entryFee), min: eff.minPlayers, max: eff.maxPlayers, lobby: fmtDur(eff.lobbyMs), notice: fmtDur(eff.noticeMs), windows: eff.windows, mod: modMode, ev, cap: eff.maxMultiplierPool > 0 ? fmt(eff.maxMultiplierPool) : '∞', channel: eff.channelId ? `<#${eff.channelId}>` : '⚠️ RUMBLE_CHANNEL_ID', ping: eff.pingRoleId ? `<@&${eff.pingRoleId}>` : t('rmb.noPing') }) },
       { name: t('rmb.stPrizes'), value: ui.prizeText(i.lang, { nftSlots: eff.nftSlots, crypto: eff.crypto }) || t('rmb.stNoPrizes') },
     );
   return e;
@@ -93,6 +93,18 @@ async function viewClaims(i) {
   const menu = new StringSelectMenuBuilder().setCustomId('rmps:claim').setPlaceholder(t('slp.claimsPick'))
     .addOptions(claims.map((c) => ({ label: `${c.kind === 'nft' ? '🖼️' : '💎'} #${c.place} ${c.label}`.slice(0, 100), description: String(c.userId), value: String(c._id) })));
   return show(i, { content: detail.slice(0, 1900), components: [new ActionRowBuilder().addComponents(menu)] });
+}
+
+/** Vista de Canal / Ping (mensaje efímero): customId fijos rmps:chan / rmps:role y rmp:noping. */
+async function chanView(i, note = '') {
+  const t = i.t;
+  const eff = rumble.effective(await rumble.getState(i.guildId));
+  const rows = [
+    new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId('rmps:chan').setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setPlaceholder(t('rmb.pickChan'))),
+    new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId('rmps:role').setPlaceholder(t('rmb.pickRole'))),
+    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('rmp:noping').setStyle(ButtonStyle.Secondary).setLabel(t('rmb.bNoPing'))),
+  ];
+  return { content: `${note ? `${note}\n\n` : ''}${t('rmb.chanHelp', { channel: eff.channelId ? `<#${eff.channelId}>` : '⚠️ —', ping: eff.pingRoleId ? `<@&${eff.pingRoleId}>` : t('rmb.noPing') })}`, components: rows };
 }
 
 // ------------------------------------------------------------------ acciones del panel (customId rmp:<acción>)
@@ -160,6 +172,15 @@ const ACTIONS = {
     await ui.announceCancel(client, done.toObject ? done.toObject() : done);
     return show(i, { content: t('rmb.cancelled', { n: run.playerCount, pool: fmt(run.pool), emoji: EMOJI }) });
   },
+  /** Canal / Ping: selectores (solo canales de texto + rol opcional). Se guardan en MongoDB y aplican al instante. */
+  async chan(i) { await i.deferReply(eph); return show(i, await chanView(i)); },
+  /** Quitar el ping: se guarda '' (distinto de null) para que RUMBLE_PING_ROLE_ID no lo vuelva a poner. */
+  async noping(i) {
+    await i.deferUpdate();
+    await rumble.saveConfig(i.guildId, { pingRoleId: '' });
+    await audit({ guildId: i.guildId, action: 'rumble_config', byId: i.user.id, details: { pingRoleId: null } });
+    return show(i, await chanView(i, i.t('rmb.pingCleared')));
+  },
   async status(i) { await i.deferReply(eph); return show(i, { embeds: [await statusEmbed(i)] }); },
   async claims(i) { await i.deferReply(eph); return viewClaims(i); },
 };
@@ -224,11 +245,24 @@ const onModal = guarded('modal', async (i, args, client) => {
 });
 
 // ------------------------------------------------------------------ menú de reclamos (rmps:claim) -> modal de entrega (el de la Lootbox Especial)
-const onSelect = guarded('select', async (i) => {
-  if (i.customId.split(':')[1] !== 'claim') return i.reply({ content: i.t('rmb.errGeneric'), ...eph });
-  const v = i.values[0];
-  if (!HEX24.test(v)) return i.reply({ content: i.t('slb.claim.none'), ...eph });
-  return i.showModal(new ModalBuilder().setCustomId(`slpm:deliver:${v}`).setTitle(i.t('slp.mDeliver')).addComponents(input('tx', i.t('slp.fTx'), { max: 120 })));
+const onSelect = guarded('select', async (i, args, client) => {
+  const act = args[0];
+  if (act === 'claim') {
+    const v = i.values[0];
+    if (!HEX24.test(v)) return i.reply({ content: i.t('slb.claim.none'), ...eph });
+    return i.showModal(new ModalBuilder().setCustomId(`slpm:deliver:${v}`).setTitle(i.t('slp.mDeliver')).addComponents(input('tx', i.t('slp.fTx'), { max: 120 })));
+  }
+  if (act === 'chan' || act === 'role') {
+    await i.deferUpdate(); // primero responder; luego comprobar permisos y guardar
+    const t = i.t; const v = i.values[0];
+    if (act === 'chan') {
+      if (!(await canPost(client, v))) return show(i, await chanView(i, t('rmb.noPerms', { channel: `<#${v}>` })));
+      await rumble.saveConfig(i.guildId, { channelId: v });
+    } else await rumble.saveConfig(i.guildId, { pingRoleId: v });
+    await audit({ guildId: i.guildId, action: 'rumble_config', byId: i.user.id, details: act === 'chan' ? { channelId: v } : { pingRoleId: v } });
+    return show(i, await chanView(i, t('rmb.saved')));
+  }
+  return i.reply({ content: i.t('rmb.errGeneric'), ...eph });
 });
 
 // ------------------------------------------------------------------ jugadores: botón Unirme (público)
@@ -272,12 +306,12 @@ module.exports = {
       const b = (act, key, style) => new ButtonBuilder().setCustomId(`rmp:${act}`).setStyle(style).setLabel(tr(L, `rmb.${key}`));
       const rows = [
         new ActionRowBuilder().addComponents(b('cfg', 'bCfg', ButtonStyle.Primary), b('prizes', 'bPrizes', ButtonStyle.Primary), b('launch', 'bLaunch', ButtonStyle.Success), b('toggle', 'bToggle', ButtonStyle.Secondary), b('cancel', 'bCancel', ButtonStyle.Danger)),
-        new ActionRowBuilder().addComponents(b('status', 'bStatus', ButtonStyle.Secondary), b('claims', 'bClaims', ButtonStyle.Secondary)),
+        new ActionRowBuilder().addComponents(b('chan', 'bChan', ButtonStyle.Primary), b('status', 'bStatus', ButtonStyle.Secondary), b('claims', 'bClaims', ButtonStyle.Secondary)),
       ];
       const msg = await channel.send({ embeds: [embed], components: rows });
       await msg.pin().catch(() => {});
       await audit({ guildId: interaction.guildId, action: 'rumble_panel', byId: interaction.user.id, details: { channelId: channel.id, messageId: msg.id } });
-      const warn = CFG.channelId ? '' : `\n${t('rmb.warnChannel')}`;
+      const warn = rumble.effective(await rumble.getState(interaction.guildId)).channelId ? '' : `\n${t('rmb.warnChannel')}`;
       return await interaction.editReply({ content: t('rmb.posted', { channel: `<#${channel.id}>` }) + warn });
     } catch (e) {
       console.error('[rumble] /rumble-panel:', e);

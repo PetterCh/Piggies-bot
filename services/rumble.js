@@ -65,7 +65,8 @@ function effective(state) {
     entryFee: pick('entryFee', CFG.entryFee), minPlayers: pick('minPlayers', CFG.minPlayers), maxPlayers: pick('maxPlayers', CFG.maxPlayers),
     lobbyMs: pick('lobbyMs', CFG.lobbyMinutes * 60_000), noticeMs: pick('noticeMs', CFG.noticeMinutes * 60_000),
     windows: pick('windows', CFG.windows), modifier: pick('modifier', CFG.modifier), multWeights: pick('multWeights', CFG.multWeights),
-    maxMultiplierPool: pick('maxMultiplierPool', CFG.maxMultiplierPool), channelId: pick('channelId', CFG.channelId),
+    maxMultiplierPool: pick('maxMultiplierPool', CFG.maxMultiplierPool), channelId: pick('channelId', CFG.channelId) || null,
+    pingRoleId: pick('pingRoleId', CFG.pingRoleId) || null, // la BD manda; '' (quitado en el panel) = sin ping; el .env solo es fallback
     nftSlots: c.nftSlots || [], crypto: c.crypto || null,
   };
 }
@@ -135,7 +136,7 @@ async function createLobby(guildId, { source = 'manual', channelId = null, lang 
   try {
     const modifier = chooseModifier(eff, state.lastModifier);
     const run = await Run.create({
-      _id: runId, guildId, channelId: chan, lang: lang || state.lang || config.defaultLang, source, entryFee: eff.entryFee, minPlayers: eff.minPlayers, maxPlayers: eff.maxPlayers,
+      _id: runId, guildId, channelId: chan, pingRoleId: eff.pingRoleId, lang: lang || state.lang || config.defaultLang, source, entryFee: eff.entryFee, minPlayers: eff.minPlayers, maxPlayers: eff.maxPlayers,
       modifier, lobbyEndsAt: new Date(Date.now() + eff.lobbyMs), multWeights: eff.multWeights, maxMultiplierPool: eff.maxMultiplierPool, nftSlots: eff.nftSlots, crypto: eff.crypto,
     });
     const upd = { lastModifier: modifier };

@@ -1,5 +1,8 @@
 # 🪙 Coinks Bot v7.4
 
+## Novedades v7.28 — 📍 Canal / Ping del Rumble desde el panel
+- Botón **📍 Canal / Ping** en `/rumble-panel`: selector de canal (solo texto) + selector de rol + **Quitar ping**. Se guarda en MongoDB y aplica a los próximos lobbies y avisos sin reiniciar. `RUMBLE_CHANNEL_ID` / `RUMBLE_PING_ROLE_ID` solo son el valor por defecto si no hay nada en la BD. 📊 Estado muestra canal y ping actuales.
+
 ## Novedades v7.27 — 🐷 Piggy Rumble Royale
 - **`/rumble-panel`** (admin, mismo criterio que la Lootbox Especial: `SPECIAL_LOOTBOX_ADMIN_IDS` o admins del bot): panel privado con ⚙️ Configurar (entrada, mín/máx, lobby, aviso previo, ventanas, modificador, pesos del multiplicador y tope), 🏆 Premios extra (NFT puestos 1-3 y cripto), 🚀 Lanzar ahora, ⏯️ Pausar/Reanudar, 🚫 Cancelar y reembolsar, 📊 Estado y 🎁 Reclamos.
 - **Ciclo automático**: 2 ventanas diarias (`RUMBLE_WINDOWS`), hora aleatoria en cada una y aviso previo. `nextSpawnAt`, `windowIndex`, `activeRunId` y `paused` viven en MongoDB (`RumbleState`): un reinicio no pierde ni duplica partidas; el plan y el cursor de la partida también (continúa donde se quedó).
