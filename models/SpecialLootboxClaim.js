@@ -9,6 +9,7 @@ const claimSchema = new mongoose.Schema(
     place: { type: Number, required: true },
     userId: { type: String, required: true, index: true },
     kind: { type: String, enum: ['nft', 'crypto'], required: true },
+    source: { type: String, default: 'lootbox', index: true }, // 'lootbox' | 'rumble' (el flujo de reclamo es el mismo)
     label: { type: String, default: '' }, // "Piggies #150" / "0.5 ETH (Ronin)"
     note: { type: String, default: '' },
     walletHint: { type: String, default: null }, // wallet vinculada con el bot (solo referencia)

@@ -1,5 +1,14 @@
 # 🪙 Coinks Bot v7.4
 
+## Novedades v7.27 — 🐷 Piggy Rumble Royale
+- **`/rumble-panel`** (admin, mismo criterio que la Lootbox Especial: `SPECIAL_LOOTBOX_ADMIN_IDS` o admins del bot): panel privado con ⚙️ Configurar (entrada, mín/máx, lobby, aviso previo, ventanas, modificador, pesos del multiplicador y tope), 🏆 Premios extra (NFT puestos 1-3 y cripto), 🚀 Lanzar ahora, ⏯️ Pausar/Reanudar, 🚫 Cancelar y reembolsar, 📊 Estado y 🎁 Reclamos.
+- **Ciclo automático**: 2 ventanas diarias (`RUMBLE_WINDOWS`), hora aleatoria en cada una y aviso previo. `nextSpawnAt`, `windowIndex`, `activeRunId` y `paused` viven en MongoDB (`RumbleState`): un reinicio no pierde ni duplica partidas; el plan y el cursor de la partida también (continúa donde se quedó).
+- **Entrada atómica** en Coinks (sin dobles cobros), pozo acumulativo, reembolso automático si se cancela o no se llega al mínimo.
+- **Equipo y boosts**: se leen al empezar (armas/armadura/casco y cargas de boosts), consumen 1 carga / 1 uso (el Remache salva uno) y suman fuerza con TOPE (`RUMBLE_MAX_BONUS`): quien no tiene ítems también puede ganar. Modificadores rotativos (Lodazal, Armería, Jamón Blindado, Tormenta, Fiebre de Trufas, Cerdo de Oro).
+- **Ganador** con `crypto.randomInt` ponderado (auditable en `RumbleRun.draw`), multiplicador 1x–10x con pesos configurables y tope opcional. El premio se acredita como `rumble_win` (cuenta para el leaderboard mensual).
+- **Premios NFT/cripto**: se guardan como reclamos (`SpecialLootboxClaim`, `source: 'rumble'`) con el mismo botón **Reclamar** + wallet y confirmación en el panel.
+- Despliegue: `npm run deploy` (comando nuevo) y variables `RUMBLE_*` de `.env.example`.
+
 ## Novedades v7.26 — 📋 Plantillas y panel de Lootbox Especial más estable
 - **Plantillas** (MongoDB, máx. 20 por servidor): nombre, bolsa, curva Top 5, precio, máx. tickets, duración, avisos 1h/30m, canal/rol, imagen y premios NFT/cripto. Botón **📋 Plantillas** → lanzar (crea y abre en 1 clic) o eliminar; **💾 Plantilla** en el gestor guarda la caja actual (mismo nombre = actualiza).
 - **Crear** = 1 modal con valores de `SLB_DEFAULT_DURATION/FEE/MAX_TICKETS`; premios e imagen son un paso opcional (**🏆 Premios e imagen**). Abrir, Cerrar y sortear y Cancelar actúan directo, sin pantallas de confirmación.

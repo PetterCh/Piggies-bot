@@ -83,6 +83,33 @@ module.exports = {
     maxImageBytes: 3 * 1024 * 1024,
   },
 
+  // Piggy Rumble Royale: batalla campal de cerditos con entrada en Coinks y ciclo automático en 2 ventanas diarias. Ver services/rumble.js.
+  // Todo lo configurable desde el panel (/rumble-panel) se guarda en MongoDB y manda sobre estos valores por defecto.
+  rumble: {
+    channelId: process.env.RUMBLE_CHANNEL_ID || null, // canal público (lobby, eliminaciones, ganador)
+    pingRoleId: process.env.RUMBLE_PING_ROLE_ID || null, // rol a mencionar en avisos y apertura (opcional)
+    windows: process.env.RUMBLE_WINDOWS || '14:00-17:00,20:00-23:00', // HH:MM-HH:MM separadas por comas: se sortea una hora aleatoria en cada una
+    utcOffsetMin: Number(process.env.RUMBLE_UTC_OFFSET_MIN ?? -300), // zona horaria de las ventanas, en minutos respecto a UTC (Ecuador = -300)
+    entryFee: Number(process.env.RUMBLE_ENTRY_FEE ?? 500),
+    minPlayers: Number(process.env.RUMBLE_MIN_PLAYERS) || 4,
+    maxPlayers: Number(process.env.RUMBLE_MAX_PLAYERS) || 50,
+    lobbyMinutes: Number(process.env.RUMBLE_LOBBY_MINUTES) || 10,
+    noticeMinutes: Number(process.env.RUMBLE_NOTICE_MINUTES) || 20, // aviso previo a la apertura del lobby
+    modifier: process.env.RUMBLE_MODIFIER || 'rotate', // 'rotate' (rota sin repetir), 'none' o el id de un modificador fijo
+    // Multiplicador del pozo (1x-10x): "valor:peso,valor:peso". El valor esperado se muestra en el panel para controlar la inflación.
+    multWeights: process.env.RUMBLE_MULT_WEIGHTS || '1:55,2:25,3:10,4:5,5:3,7:1.5,10:0.5',
+    maxMultiplierPool: Number(process.env.RUMBLE_MAX_PAYOUT) || 0, // tope del premio total (pozo x multiplicador); 0 = sin tope
+    // Equipo y boosts: aportan como mucho +maxBonus sobre la fuerza base (1.0), así cualquiera sin ítems sigue pudiendo ganar.
+    maxBonus: Number(process.env.RUMBLE_MAX_BONUS) || 0.45,
+    gearCap: 0.30, // tope del bonus de equipo (suma de bonus de arma/armadura/casco)
+    roundDelayMs: Number(process.env.RUMBLE_ROUND_DELAY_MS) || 7000, // pausa entre bloques de eliminaciones (rate limits de Discord)
+    maxRounds: 8,
+    checkIntervalMs: 30_000,
+    minLobbyMs: 2 * 60_000,
+    maxLobbyMs: 6 * 3600_000,
+    maxFee: 1_000_000,
+  },
+
   // ephemeral=true: el resultado de abrir una caja desde el panel lo ve solo quien la abre. LOOTBOX_PUBLIC=on lo hace público en el canal.
   lootbox: { openDelayMs: 2500, ephemeral: process.env.LOOTBOX_PUBLIC !== 'on' },
 

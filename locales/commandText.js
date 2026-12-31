@@ -12,6 +12,7 @@
 // nombre en español -> nombre en inglés (solo los que cambian). minúsculas, sin espacios, máx. 32.
 const names = {
   'lootbox-panel': 'lootbox-panel',
+  'rumble-panel': 'rumble-panel',
   abrir: 'open', accion: 'action', activo: 'active', agregar: 'add', 'alto-valor': 'high-value', articulo: 'item',
   caja: 'box', cajas: 'boxes', canal: 'channel', cancelar: 'cancel', 'cancelar-programado': 'cancel-scheduled', cantidad: 'amount',
   'coinks-dar': 'coinks-give', 'coinks-saldo': 'coinks-balance', 'coinks-transferir': 'coinks-transfer',
@@ -216,6 +217,8 @@ const descriptions = {
   // Lootbox Especial: panel
   '(Admin) Publica el panel de gestión de la Lootbox Especial': '(Admin) Post the Special Lootbox management panel',
   'Canal donde publicar el panel (por defecto, este)': 'Channel to post the panel in (default: this one)',
+  '(Admin) Publica el panel de gestión de Piggy Rumble Royale': '(Admin) Post the Piggy Rumble Royale management panel',
+  'Canal PRIVADO donde publicar el panel (por defecto, este)': 'PRIVATE channel to post the panel in (default: this one)',
 };
 
 // nombre de opción de lista desplegable (español) -> inglés. Las que ya traen name_localizations no se tocan.
